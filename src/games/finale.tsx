@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { GAMES, PRIZE, nameOf, type Pid } from '../../shared/content'
+import { GAMES, PRIZE, nameOf, partnerOf, type Pid } from '../../shared/content'
 import type { Moment } from '../../shared/engine'
 import { Num, Pop } from '../anim'
 import { confetti, money, show } from '../fx'
@@ -53,11 +53,11 @@ function build(log: Moment[], faces: Record<string, string>, ranking: { id: stri
   const spill = of('taca')[0]
   if (spill) add('amarelo', <><p class="lead">Tudo começou com uma taça cheia e uma pessoa sem coordenação.</p><Face p={spill.who} size={170} /><h1>{N(spill.who)} terminou com {spill.v}%</h1><p class="lead">{spill.v < 40 ? 'O chão agradece e pede mais uma.' : 'E ainda assim foi o pior resultado. Que grupo sóbrio.'}</p></>)
   const voz = [...of('voz')].sort((a, b) => b.fooled - a.fooled)
-  voz.slice(0, 4).forEach((v, i) => add('vermelho', <><p class="lead">{v.q}</p><blockquote class={v.text.length > 75 ? 'long' : v.text.length > 40 ? 'half' : ''}>{v.text}</blockquote><Face p={v.who} size={120} /><h1>{N(v.who)}, meu povo</h1><p class="lead">{v.fooled ? `Enganou ${v.fooled}. ` : 'Todo mundo sabia. '}{pick(['O grupo nunca mais será o mesmo.', 'A terapia começa segunda.', 'Isso ficou gravado. Sinto muito.', 'E falou isso por livre e espontânea vontade.'], i)}</p></>, 8000))
+  voz.slice(0, 4).forEach((v, i) => add('vermelho', <><p class="lead">{v.q}</p><blockquote class={v.text.length > 75 ? 'long' : v.text.length > 40 ? 'half' : ''}>{v.text}</blockquote><Face p={v.who} size={120} /><h1>{N(v.who)}, meu povo</h1><p class="lead">{v.fooled ? `Enganou ${v.fooled}. ` : 'Todo mundo sabia. '}{v.sofa ? `Inclusive ${N(v.sofa)}, que divide a vida com essa pessoa.` : pick(['O grupo nunca mais será o mesmo.', 'A terapia começa segunda.', 'Isso ficou gravado. Sinto muito.', 'E falou isso por livre e espontânea vontade.'], i)}</p></>, 8000))
   const hens = [...of('galinha')].sort((a, b) => b.v - a.v)
   if (hens[0]) add('ceu', <><p class="lead">Aí a gente achou que era boa ideia gritar com uma galinha.</p><Face p={hens[0].who} size={150} /><h1>{N(hens[0].who)} berrou por <Num v={hens[0].v} ms={1600} delay={500} suffix=" m" /></h1>{hens.length > 1 && <p class="lead">Já a galinha de {N(hens.at(-1)!.who)} caiu em {hens.at(-1)!.v} m e pediu demissão.</p>}</>)
   const booms = of('boom'), n: Record<string, number> = {}; booms.forEach(b => { n[b.who] = (n[b.who] ?? 0) + 1 })
-  booms.slice(0, 3).forEach((b, i) => add('noite', <><p class="lead">O tema era fácil:</p><h1 class="q">{b.cat}</h1><div class="shake"><Face p={b.who} size={180} /></div><h1>{N(b.who)} travou e explodiu</h1><p class="lead">{n[b.who] > 1 ? `Aconteceu ${n[b.who]} vezes. Não aprende.` : pick([`Depois de ${b.hops} passadas, sobrou para quem merecia.`, 'O cérebro pediu para sair mais cedo.', 'Segundos de silêncio pela criatividade.'], i)}</p></>, 5500))
+  booms.slice(0, 3).forEach((b, i) => add('noite', <><p class="lead">O tema era fácil:</p><h1 class="q">{b.cat}</h1><div class="shake"><Face p={b.who} size={180} /></div><h1>{N(b.who)} travou e explodiu</h1><p class="lead">{b.from && partnerOf(b.who) === b.from ? `Quem jogou foi ${N(b.from)}. O amor é lindo.` : n[b.who] > 1 ? `Aconteceu ${n[b.who]} vezes. Não aprende.` : pick([`Depois de ${b.hops} passadas, sobrou para quem merecia.`, 'O cérebro pediu para sair mais cedo.', 'Segundos de silêncio pela criatividade.'], i)}</p></>, 5500))
   of('careta').forEach(c => {
     const best = c.best[0], img = (p: string) => faces[`${c.key}:${p}`], ord = [...c.who].sort((a, b) => +c.best.includes(b) - +c.best.includes(a))
     add('menta', <><p class="lead">Pedimos a cara de quem</p><h1 class="q">{c.face}</h1><div class="wall album">{ord.map((p, i) => <div class={'polaroid' + (c.best.includes(p) ? ' win' : '')} style={{ '--i': i, '--rot': [-4, 3, -2, 5, -3][i] + 'deg' } as any}>{img(p) ? <img src={img(p)} alt={'Careta de ' + N(p)} /> : <span class="blank"><Emblem p={p as Pid} /></span>}<b>{N(p)}</b></div>)}</div>{best && <h2>{c.best.map(N).join(' e ')}: talento ou pedido de socorro?</h2>}</>, 9000)
@@ -70,7 +70,7 @@ function build(log: Moment[], faces: Record<string, string>, ranking: { id: stri
   of('penetra').forEach(p => add('verde', <><p class="lead">Todo mundo falando de</p><h1>{p.word}</h1><Face p={p.who} size={150} /><h2>E {N(p.who)}, na maior inocência, falando de {p.odd}</h2><p class="lead">{p.caught ? 'Foi expulsão imediata.' : 'E ninguém percebeu. Parabéns aos detetives.'}</p></>))
   const laugh = of('riso')[0]
   if (laugh) add('luto', laugh.all ? <><h1>Ninguém riu no enterro</h1><p class="lead">Um grupo de psicopatas, conforme suspeitávamos.</p></> : <><p class="lead">Era só ficar sério.</p><Face p={laugh.who} size={170} /><h1>{N(laugh.who)} aguentou {Math.max(1, Math.round(laugh.v / 1000))} {Math.round(laugh.v / 1000) > 1 ? 'segundos' : 'segundo'}</h1><p class="lead">Proibimos a entrada em velórios.</p></>)
-  of('juri').forEach(j => add('rosa', <><p class="lead">Acusação: {j.charge}</p><div class={'verdict ' + (j.cond ? 'c' : 'a')}><Face p={j.who} size={180} /><strong>{j.cond ? 'CULPA' : 'ABSOLVIÇÃO'}</strong></div><h1>{N(j.who)}, {j.guilty} a {j.free}</h1><p class="lead">A defesa usou as palavras {j.words.join(', ')}. {j.cond ? 'Não ajudou.' : 'E funcionou, vergonhosamente.'}</p></>, 7000))
+  of('juri').forEach(j => add('rosa', <><p class="lead">Acusação: {j.charge}</p><div class={'verdict ' + (j.cond ? 'c' : 'a')}><Face p={j.who} size={180} /><strong>{j.cond ? 'CULPA' : 'ABSOLVIÇÃO'}</strong></div><h1>{N(j.who)}, {j.guilty} a {j.free}</h1><p class="lead">A defesa usou as palavras {j.words.join(', ')}. {j.par === true ? `Até ${N(partnerOf(j.who)!)} votou pela culpa.` : j.cond ? 'Não ajudou.' : 'E funcionou, vergonhosamente.'}</p></>, 7000))
   const race = of('placar')
   if (race.length > 1) add('noite', <Race steps={race} />, 2200 + race.length * 1100)
   const best = ranking.filter(p => p.score === ranking[0].score)

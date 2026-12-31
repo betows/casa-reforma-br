@@ -254,3 +254,5 @@ blockquote.half{font-size:clamp(1.5rem,6.8vw,2.4rem)}blockquote.long{font-size:c
 .reacts button{width:46px;height:46px;font-size:1.5rem}
 .inks{width:100%}.inks button{flex:1 1 0;width:auto;max-width:42px;aspect-ratio:1;height:auto;min-width:0;padding:0}
 @media (max-height:680px){.how{font-size:1.12rem;padding:11px 14px;gap:5px;line-height:1.12}.label p{margin-top:8px;font-size:1.2rem}.pick{gap:4px 14px}.pick button{padding:4px}h1{font-size:clamp(1.8rem,8.6vw,2.6rem)}.lead{font-size:1.18rem}.dial output{font-size:4.4rem}.btn{min-height:54px;font-size:1.35rem}.scale{margin:58px 0 62px}.taca{width:min(100%,44dvh)}.order{min-height:4.6rem}}
+
+.casal{background:var(--ink);color:var(--gold);font-weight:700;font-size:1.2rem;line-height:1.15;padding:10px 14px;border-radius:6px;text-wrap:balance;rotate:-1deg}.t-noite .casal{background:var(--cream);color:var(--ink)}

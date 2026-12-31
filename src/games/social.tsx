@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { nameOf, type Pid } from '../../shared/content'
+import { nameOf, partnerOf, type Pid } from '../../shared/content'
 import { Num, Roulette } from '../anim'
 import { vozWorth } from '../../shared/engine'
 import { burst } from '../fx'
@@ -9,6 +9,8 @@ import { Btn, Face, Pick, Reacts, Ready, Round, Screen, Votes, Waiting, colorOf,
 import { Dial } from './confess'
 import { shaken } from './taca'
 
+/** Comentário do jogo quando a jogada foi entre casal. */
+const Casal = ({ children }: { children: any }) => <p class="casal">{children}</p>
 /** Confissão longa usa letra menor. */
 const size = (t: string) => t.length > 75 ? ' long' : t.length > 40 ? ' half' : ''
 /* ---------- Voz Anônima ---------- */
@@ -27,6 +29,7 @@ export function VozShow() {
   const { d } = useGame()
   return <Screen theme="vermelho"><Round /><div class="mid"><p class="lead">{d.q}</p><blockquote class={size(d.text)}>{d.text}</blockquote><Roulette to={d.author} size={130}><h1>{d.kind === 'qual' ? `O podre de ${nameOf(d.author)} é esse aí` : `Foi ${nameOf(d.author)}`}</h1>
     <p class="lead">{d.fooled ? `Enganou ${d.fooled} ${d.fooled === 1 ? 'pessoa' : 'pessoas'}.` : 'Não enganou ninguém. Que vergonha.'}</p>
+    {(() => { const p = partnerOf(d.author), v = p ? d.votes[p] : undefined; if (!p || v === undefined) return null; return <Casal>{(d.kind === 'qual' ? +v === d.right : v === d.author) ? `${nameOf(p)} reconheceu na hora. Mora junto, sofre junto.` : `${nameOf(p)} não reconheceu ${nameOf(d.author)}. Hoje alguém dorme no sofá.`}</Casal> })()}
     <div class="row">{Object.entries(d.votes as Record<string, string>).filter(([p]) => p !== d.author).map(([p, v]) => d.kind === 'qual' ? <span class={'arrow ' + (+v === d.right ? 'yes' : 'no')}><Face p={p} size={36} />{+v === d.right ? '✓' : '✗'}</span> : <span class="arrow"><Face p={p} size={36} />→<Face p={v} size={36} /></span>)}</div><Ready /></Roulette></div></Screen>
 }
 /* ---------- Pavio Curto ---------- */
@@ -75,7 +78,7 @@ export function Pavio() {
 export function PavioShow() {
   const { d, me } = useGame()
   useEffect(() => { sfx.bigBoom(); buzz(d.holder === me ? [400, 80, 400] : 200); for (let i = 0; i < 3; i++) setTimeout(() => burst(innerWidth / 2 + (i - 1) * 60, innerHeight * .3, d.holder, 1.2), i * 160) }, [])
-  return <Screen theme="noite"><Round /><div class="mid"><div class="shake"><Face p={d.holder} size={190} /></div><h1>Explodiu com {nameOf(d.holder)}</h1><p class="lead">{d.hops === 0 ? 'Nem chegou a passar. Travou feio.' : `A bomba trocou de mãos ${d.hops} ${d.hops === 1 ? 'vez' : 'vezes'}.`} {(d.gas?.length ?? 0) > 0 && `Gasolina de ${d.gas.map(nameOf).join(', ')}. `}Quem sobrou ganha 50.</p><Ready /></div></Screen>
+  return <Screen theme="noite"><Round /><div class="mid"><div class="shake"><Face p={d.holder} size={190} /></div><h1>Explodiu com {nameOf(d.holder)}</h1><p class="lead">{d.hops === 0 ? 'Nem chegou a passar. Travou feio.' : `A bomba trocou de mãos ${d.hops} ${d.hops === 1 ? 'vez' : 'vezes'}.`} {(d.gas?.length ?? 0) > 0 && `Gasolina de ${d.gas.map(nameOf).join(', ')}. `}Quem sobrou ganha 50.</p>{d.from && partnerOf(d.holder) === d.from && <Casal>Quem jogou foi {nameOf(d.from)}. A volta para casa vai ser em silêncio.</Casal>}<Ready /></div></Screen>
 }
 /* ---------- Régua da Verdade ---------- */
 export function Regua() {
@@ -88,7 +91,7 @@ export function ReguaShow() {
   const { d } = useGame(), l = Object.entries(d.guesses as Record<string, number>).filter(([p]) => p !== d.who)
   return <Screen theme="azul"><Round /><div class="mid"><Face p={d.who} size={90} /><p class="lead">{d.dial[0]}</p><div class="big"><Num v={d.value} ms={1400} /></div>
     <div class="scale"><i class="truth" style={{ left: d.value + '%' }} />{l.sort((a, b) => a[1] - b[1]).map(([p, v], i) => <span style={{ left: v + '%', top: i % 2 ? '34px' : '-58px' }}><Face p={p} size={40} /><b>{v}</b></span>)}</div>
-    <div class="ends"><span>{d.dial[1]}</span><span>{d.dial[2]}</span></div><Ready /></div></Screen>
+    <div class="ends"><span>{d.dial[1]}</span><span>{d.dial[2]}</span></div>{(() => { const p = partnerOf(d.who), v = p ? d.guesses[p] : undefined; if (!p || v === undefined) return null; const e = Math.abs(v - d.value); return e <= 8 ? <Casal>{nameOf(p)} acertou quase em cheio. Isso é amor ou vigilância?</Casal> : e >= 25 ? <Casal>{nameOf(p)} errou por {e}. Vocês se conhecem de onde mesmo?</Casal> : null })()}<Ready /></div></Screen>
 }
 /* ---------- Penetra na Festa ---------- */
 export function Penetra() {
@@ -128,5 +131,5 @@ export function Veredito() {
 export function TribunalShow() {
   const { d } = useGame()
   useEffect(() => { sfx.bell(); if (!d.cond) burst(innerWidth / 2, innerHeight * .3, d.accused as Pid, 1.2) }, [])
-  return <Screen theme="rosa"><Round /><div class="mid"><div class={'verdict ' + (d.cond ? 'c' : 'a')}><Face p={d.accused} size={190} /><strong>{d.cond ? 'CULPA' : 'ABSOLVIÇÃO'}</strong></div><h1>{d.cond ? `${nameOf(d.accused)} paga a próxima rodada` : `${nameOf(d.accused)} escapou na maior cara de pau`}</h1><p class="lead">{d.guilty} pela culpa, {d.free} pela absolvição</p><Ready /></div></Screen>
+  return <Screen theme="rosa"><Round /><div class="mid"><div class={'verdict ' + (d.cond ? 'c' : 'a')}><Face p={d.accused} size={190} /><strong>{d.cond ? 'CULPA' : 'ABSOLVIÇÃO'}</strong></div><h1>{d.cond ? `${nameOf(d.accused)} paga a próxima rodada` : `${nameOf(d.accused)} escapou na maior cara de pau`}</h1><p class="lead">{d.guilty} pela culpa, {d.free} pela absolvição</p>{typeof d.par === 'boolean' && <Casal>{d.par ? `${nameOf(partnerOf(d.accused))} votou contra o próprio amor. Frieza.` : `${nameOf(partnerOf(d.accused))} votou pela absolvição. Cumplicidade ou medo de voltar a pé?`}</Casal>}<Ready /></div></Screen>
 }

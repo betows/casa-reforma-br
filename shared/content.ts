@@ -60,6 +60,13 @@ export const QUESTIONS = [
   'O que você já comeu escondido para não ter que dividir?',
   'Qual é a coisa mais velha e nojenta que você se recusa a jogar fora?',
   'Que opinião sua faria este grupo te expulsar agora?',
+  'O que tem na sua gaveta da bagunça que ninguém consegue explicar?',
+  'Qual foi a sua maior gambiarra dentro de casa?',
+  'O que você faz no mercado que irrita quem vai junto?',
+  'Qual foi a última coisa que você quebrou e não contou para ninguém?',
+  'Qual pedido de delivery te dá vergonha do entregador?',
+  'Que tarefa de casa você finge que não viu?',
+  'Qual aparelho você bate para funcionar?',
 ]
 
 export const DIALS: [string, string, string][] = [
@@ -77,6 +84,10 @@ export const DIALS: [string, string, string][] = [
   ['Quão rápido você perdoa um +4 no Uno?', 'já esqueci', 'está no meu testamento'],
   ['Qual é a sua dignidade média às 4 da manhã?', 'não encontrada', 'impecável'],
   ['Quanto você aguenta um áudio de 6 minutos?', 'apago sem ouvir', 'ouço e respondo com um de 8'],
+  ['Quanto tempo a roupa limpa mora na cadeira do seu quarto?', 'dobro na hora', 'a cadeira já virou armário'],
+  ['Quanto você manda no controle do ar-condicionado?', 'aceito o que vier', 'é meu e está no 17'],
+  ['Quão rápido você responde o grupo da família?', 'silenciado até 2090', 'bom dia com figurinha às 6h'],
+  ['Sua coragem de abrir o app do banco em janeiro?', 'só com oração', 'abro cantando'],
 ]
 
 export const BOMBS = [
@@ -90,6 +101,9 @@ export const BOMBS = [
   'Merdas que {n} faria se ganhasse na Mega da Virada', 'Títulos de filme ruim sobre a vida de {n}', 'Profissões secretas de {n}',
   'Motivos para {n} aparecer no Cidade Alerta', 'Superpoderes inúteis que combinam com {n}', 'O que {n} grita na montanha-russa',
   'Coisas que {n} faria no primeiro dia na presidência', 'Coisas que Jesus fala ao vivo na Kick para três pessoas',
+  'Coisas que todo casal briga no mercado', 'Desculpas para não ir ao almoço de domingo', 'Coisas que somem dentro de casa', 'O que se fala quando o Wi-Fi cai',
+  'Frases que toda mãe repete', 'Coisas que o vizinho faz só para irritar', 'Motivos para brigar pelo controle remoto', 'Coisas que ninguém faz na segunda-feira',
+  'Vantagens de Nathan ser solteiro', 'O que Roberto e Isadora discutem no carro', 'O que Jesus e Mariane pedem no delivery e se arrependem',
 ]
 
 export const SCENES = [
@@ -99,6 +113,8 @@ export const SCENES = [
   'estourando o champanhe na própria cara', 'num desfile de carnaval de uma pessoa só', 'passeando com um dragão na coleira', 'fazendo ioga em cima de um camelo puto da vida',
   'fugindo com a travessa inteira de coxinha', 'levando nocaute do despertador', 'virando super-herói de pijama e pantufa',
   'travando a coluna no meio da dança', 'chorando abraçando um botijão de gás', 'fazendo reunião de status no meio de uma luta de boxe',
+  'discutindo com o GPS e perdendo', 'carregando todas as sacolas do mercado de uma vez', 'montando um guarda-roupa sem manual', 'brigando com o lençol de elástico',
+  'esperando o motoboy no frio de pijama', 'fugindo da louça pela janela', 'tentando matar uma barata voadora com um chinelo',
 ]
 
 export const PAIRS: [string, string][] = [
@@ -106,6 +122,7 @@ export const PAIRS: [string, string][] = [
   ['Fogos de artifício', 'Trovão'], ['Feijoada', 'Churrasco'], ['Karaokê', 'Chuveiro'], ['Ressaca', 'Gripe'], ['Hotel', 'Hospital'],
   ['Casamento', 'Velório'], ['Pijama', 'Moletom'], ['Coxinha', 'Pastel'], ['Dentista', 'Depilação'], ['Novela', 'Barraco'],
   ['Academia', 'Escada'], ['Panetone', 'Bolo'], ['Sogra', 'Síndico'], ['Ex', 'Boleto'], ['Áudio longo', 'Podcast'], ['Banheiro químico', 'Elevador'],
+  ['Louça', 'Roupa suja'], ['Mercado', 'Farmácia'], ['Ar-condicionado', 'Ventilador'], ['Grupo da família', 'Grupo do condomínio'], ['Delivery', 'Marmita'], ['Aniversário de namoro', 'Dia dos Namorados'],
 ]
 
 export const CHARGES = [
@@ -115,6 +132,9 @@ export const CHARGES = [
   'marcar uma reunião que podia ser um áudio de 8 segundos', 'criar o grupo da viagem e não ir na viagem', 'soltar um pum e olhar feio para outra pessoa', 'sumir na hora de rachar a conta',
   'gritar "última!" e pedir mais quatro', 'começar a dieta às 23h59 com um pastel na mão', 'mandar mensagem para ex e chamar de encerramento de ciclo',
   'usar o banheiro da visita e não avisar que era melhor esperar',
+  'dizer "tanto faz" e recusar as sete opções de jantar', 'deixar um dedinho de suco na jarra para não ter que lavar', 'apertar soneca nove vezes com gente dormindo do lado',
+  'começar a série em casal e assistir ao próximo episódio escondido', 'guardar a panela suja dentro do forno', 'pôr o ar no 17 e pedir coberta',
+  'trocar o rolo de papel e deixar em cima do rolo vazio', 'dizer "não quero" e comer metade da batata dos outros',
 ]
 export const WORDS = [
   'capivara', 'boleto', 'betoneira', 'coentro', 'ventilador', 'pochete', 'furadeira', 'maionese', 'karatê', 'submarino',
@@ -131,6 +151,7 @@ export const FACES = [
   'mandou áudio falando mal da pessoa para a própria pessoa', 'mordeu a coxinha e o recheio era uva-passa', 'está com o olho cheio de xampu e não acha a toalha',
   'recebeu meia de presente e precisa fingir alegria', 'ouviu a tia perguntar do emprego na ceia', 'soltou o celular e está vendo ele cair em câmera lenta',
   'acabou de lembrar que deixou o ferro ligado', 'está espirrando faz 40 segundos e o espirro não vem', 'ganhou no bicho e não pode contar para ninguém',
+  'ouviu "a gente precisa conversar" no meio do jantar', 'abriu o pote de sorvete e era feijão', 'acordou e percebeu que não era sábado', 'viu a visita chegando com a casa de pernas para o ar',
 ]
 export const LINES = [
   'O pepino pediu demissão.', 'Minha tia foi mordida por um pão.', 'Senhoras e senhores, o meu pé dormiu primeiro.', 'O tamanduá não aceita Pix.',
@@ -138,6 +159,8 @@ export const LINES = [
   'Meu advogado é uma capivara, e ela é ótima.', 'Briguei com a maçaneta e ela ganhou.', 'Quem botou chinelo no peru?', 'O padre pediu para eu parar de aplaudir.',
   'Passei hidratante. Era maionese.', 'A cegonha me trouxe e pediu reembolso.', 'O gato assinou o contrato.', 'Eu vi o Papai Noel no Serasa.',
   'O meu joelho esquerdo se chama Cláudio.', 'A geladeira me chamou de caloteiro.', 'Silêncio. O queijo está ouvindo.', 'Com licença, isso é um sofá ou o seu tio?',
+  'Amor, a máquina de lavar foi embora.', 'O boleto me mandou bom dia.', 'Achei uma meia. Ela pediu asilo.', 'O pote era de sorvete. Era feijão. Eu chorei.', 'O síndico me bloqueou na vida real.',
+  'O micro-ondas apitou e eu pedi desculpa.',
 ]
 
 /** Prêmio de quem vencer a noite, em reais. */
@@ -147,3 +170,7 @@ export const PRIZE = 100
 export const TASKS = ['fio', 'soco', 'fala', 'sacode', 'conta', 'ordem', 'fio', 'soco'] as const
 export type Task = typeof TASKS[number]
 export const EMOJI = ['🍅', '😂', '💩', '👏', '🔥']
+
+export const COUPLES: [Pid, Pid][] = [['roberto', 'isadora'], ['jesus', 'mariane']]
+/** O par da pessoa, ou null para quem está solteiro. */
+export const partnerOf = (p?: string | null): Pid | null => { const c = COUPLES.find(x => x.includes(p as Pid)); return c ? c[0] === p ? c[1] : c[0] : null }

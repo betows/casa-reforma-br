@@ -1,5 +1,5 @@
 // Motor do jogo: funções puras sobre o estado da sala. Só o servidor roda isto.
-import { BOMBS, CHARGES, DIALS, FACES, FULL, LINES, GAMES, ORDERS, PAIRS, PIDS, QUESTIONS, SCENES, TASKS, WORDS, nameOf, type GameId, type Pid } from './content.js'
+import { BOMBS, CHARGES, DIALS, FACES, FULL, LINES, GAMES, ORDERS, PAIRS, PIDS, QUESTIONS, SCENES, TASKS, WORDS, nameOf, partnerOf, type GameId, type Pid } from './content.js'
 
 export type Stroke = { c: number; w: number; p: number[] }
 type Player = { token: string; score: number; photoV: number }
@@ -26,8 +26,8 @@ export type State = {
 type Active = Set<string>
 /** Um momento da noite, guardado para a retrospectiva. */
 export type Moment =
-  | { t: 'voz'; q: string; text: string; who: string; fooled: number }
-  | { t: 'boom'; who: string; cat: string; hops: number }
+  | { t: 'voz'; q: string; text: string; who: string; fooled: number; sofa?: string }
+  | { t: 'boom'; who: string; cat: string; hops: number; from?: string | null }
   | { t: 'taca'; who: string; v: number }
   | { t: 'sopro'; who: string; v: number }
   | { t: 'galinha'; who: string; v: number }
@@ -36,7 +36,7 @@ export type Moment =
   | { t: 'arte'; who: string; cap: string; strokes: Stroke[]; ok: number }
   | { t: 'careta'; face: string; key: string; who: string[]; best: string[] }
   | { t: 'penetra'; who: string; word: string; odd: string; caught: boolean }
-  | { t: 'juri'; who: string; charge: string; words: string[]; cond: boolean; guilty: number; free: number }
+  | { t: 'juri'; who: string; charge: string; words: string[]; cond: boolean; guilty: number; free: number; par?: boolean }
   | { t: 'placar'; game: GameId; scores: Record<string, number> }
 
 export class GameError extends Error {}
@@ -236,21 +236,21 @@ function resolve(s: State, a: Active, now: number) {
       return go(s, now, 'seria.show', 14, { res: inn, full })
     }
     case 'voz.guess': {
-      let fooled = 0
+      let fooled = 0; const par = partnerOf(r.author)
       for (const [p, v] of Object.entries(inn)) {
         if (p === r.author) continue
         const ok = r.kind === 'qual' ? v.v === r.right : v.v === r.author
         if (ok) { add(s, p, vozWorth(v.t)); stat(s, p, 'hits') } else { fooled++; stat(s, r.author, 'fooled') }
       }
       add(s, r.author, fooled * 50)
-      note(s, { t: 'voz', q: r.q, text: r.text, who: r.author, fooled })
+      note(s, { t: 'voz', q: r.q, text: r.text, who: r.author, fooled, ...(par && inn[par] && (r.kind === 'qual' ? inn[par].v !== r.right : inn[par].v !== r.author) ? { sofa: par } : {}) })
       return go(s, now, 'voz.show', 15, { votes: Object.fromEntries(Object.entries(inn).map(([p, x]) => [p, x.v])), author: r.author, fooled })
     }
     case 'pavio.play': {
       stat(s, d.holder, 'boom')
       for (const p of here(s, a)) if (p !== d.holder) add(s, p, 50)
-      note(s, { t: 'boom', who: d.holder, cat: r.cat, hops: d.hops })
-      return go(s, now, 'pavio.show', 12, { holder: d.holder, hops: d.hops, gas: d.gas ?? [] })
+      note(s, { t: 'boom', who: d.holder, cat: r.cat, hops: d.hops, from: d.from })
+      return go(s, now, 'pavio.show', 12, { holder: d.holder, hops: d.hops, from: d.from, gas: d.gas ?? [] })
     }
     case 'regua.guess': {
       const pts: Record<string, number> = {}
@@ -313,8 +313,8 @@ function resolve(s: State, a: Active, now: number) {
       const cond = guilty > free
       if (cond) stat(s, d.accused, 'guilty'); else add(s, d.accused, 200)
       if (guilty !== free) for (const [p, v] of vs) if (v === cond) add(s, p, 50)
-      note(s, { t: 'juri', who: d.accused, charge: r.charge, words: r.words, cond, guilty, free })
-      return go(s, now, 'tribunal.show', 12, { accused: d.accused, guilty, free, cond })
+      note(s, { t: 'juri', who: d.accused, charge: r.charge, words: r.words, cond, guilty, free, par: inn[partnerOf(d.accused) ?? ''] })
+      return go(s, now, 'tribunal.show', 12, { accused: d.accused, guilty, free, cond, par: inn[partnerOf(d.accused) ?? ''] })
     }
     case 'sopro.show': case 'galinha.show': case 'careta.show': case 'seria.show':
     case 'taca.show': case 'voz.show': case 'pavio.show': case 'regua.show': case 'meia.show':
