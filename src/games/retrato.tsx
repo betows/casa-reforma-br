@@ -38,7 +38,7 @@ export function Retrato() {
 }
 export function Work({ s }: { s: Stroke[] }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => { let n = 0, r = 0; const tot = s.reduce((a, x) => a + x.p.length / 2, 0), step = Math.max(2, tot / 110); const f = () => { n += step; if (!paint(ref.current!, s, n)) r = requestAnimationFrame(f) }; f(); return () => cancelAnimationFrame(r) }, [])
+  useEffect(() => { let n = 0, r = 0; const tot = s.reduce((a, x) => a + x.p.length / 2, 0), step = Math.max(2, tot / 110); const f = () => { if (!ref.current) return; n += step; if (!paint(ref.current!, s, n)) r = requestAnimationFrame(f) }; f(); return () => cancelAnimationFrame(r) }, [])
   return <div class="frame"><canvas ref={ref} width={800} height={800} /></div>
 }
 export function RetratoGuess({ show }: { show?: boolean }) {
