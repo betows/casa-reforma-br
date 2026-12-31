@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { act, newState, tick, view, type State } from '../shared/engine.ts'
+import { act, newState, snapped, tick, view, type State } from '../shared/engine.ts'
 import { FULL, PIDS, type Pid } from '../shared/content.ts'
 
 const val = (s: State, p: Pid): any => {
@@ -12,6 +12,10 @@ const val = (s: State, p: Pid): any => {
     case 'regua.guess': return 50
     case 'meia.play': return 300
     case 'retrato.draw': return [{ c: 0, w: 6, p: [1, 1, 50, 50] }]
+    case 'sopro.play': return 12
+    case 'galinha.play': return 200
+    case 'seria.play': return p === 'jesus' ? 9000 : 40000
+    case 'careta.vote': return other
     case 'retrato.guess': return 0
     default: return true
   }
@@ -38,7 +42,8 @@ for (const n of [3, 4, 5]) for (const mode of ['todos respondem', 'ninguém resp
       view(s, null)
       if (k !== 'penetra.vote') assert.ok(Object.keys(view(s, 'roberto').d).length, k + ' sem dados')
       if (mode === 'todos respondem') for (const p of PIDS.slice(0, n)) {
-        try { act(s, a, p, k === 'hold' ? { type: 'hold', on: true, at } : { type: 'in', v: val(s, p), at }, now) } catch (e: any) { assert.match(e.message, /sua|seu|próprio/) }
+        if (k === 'careta.snap') { if (s.ph.at === at) snapped(s, a, p, at, now); continue }
+        try { act(s, a, p, k === 'hold' ? { type: 'hold', on: true, at } : { type: 'in', v: val(s, p), at }, now) } catch (e: any) { assert.match(e.message, /sua|seu|próprio|vez/) }
       }
       if (s.ph.at === at) { now = s.ph.end!; tick(s, a, now) }
     }

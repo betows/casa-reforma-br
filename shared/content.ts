@@ -9,7 +9,7 @@ export const PEOPLE: { id: Pid; name: string; color: string; fire: string }[] = 
 export const PIDS = PEOPLE.map(p => p.id)
 export const nameOf = (id?: string | null) => PEOPLE.find(p => p.id === id)?.name ?? '???'
 
-export type GameId = 'taca' | 'voz' | 'pavio' | 'regua' | 'meia' | 'retrato' | 'penetra' | 'tribunal'
+export type GameId = 'taca' | 'voz' | 'pavio' | 'regua' | 'meia' | 'retrato' | 'penetra' | 'tribunal' | 'sopro' | 'galinha' | 'careta' | 'seria'
 export const GAMES: Record<GameId, { name: string; tag: string; how: string[]; min: number; go: string }> = {
   taca: { name: 'Taça Cheia', tag: 'Seu celular virou bandeja', min: 1, go: 'Encher minha taça',
     how: ['Levanta essa bunda do sofá e deite o celular na palma da mão, tela para cima.', 'O jogo vai dar ordens. Todo mundo obedece ao mesmo tempo.', 'Inclinou, derramou. O que sobrar vira ponto. O que cair, você lambe.'] },
@@ -25,11 +25,19 @@ export const GAMES: Record<GameId, { name: string; tag: string; how: string[]; m
     how: ['Você recebe em segredo uma pessoa do grupo numa situação ridícula.', 'Desenhe em 75 segundos. Escrever não vale.', 'O grupo escolhe a legenda certa. Desenho entendido rende pontos para os dois lados.'] },
   penetra: { name: 'Penetra na Festa', tag: 'Tem gente aqui sem convite', min: 6, go: 'Ver minha palavra',
     how: ['Todo mundo recebe a mesma palavra, menos uma pessoa. E ela não sabe.', 'Na sua vez, dê uma pista curta em voz alta. Vaga demais levanta suspeita, óbvia demais entrega a palavra.', 'Depois, votem em quem parece estar na festa errada.'] },
+  sopro: { name: 'Apaga Essa Porra', tag: 'Pulmão ou vergonha', min: 1, go: 'Liberar o microfone',
+    how: ['O bolo está pegando fogo. Sopre no microfone, embaixo do celular.', 'As velas são daquelas desgraçadas que reacendem.', 'São 25 segundos. Quem apagar mais, ganha. Cuspir é por sua conta.'] },
+  galinha: { name: 'Galinha Tenor', tag: 'Ela só voa se você gritar', min: 4, go: 'Aquecer a garganta',
+    how: ['Uma pessoa por vez. Gritou, a galinha sobe. Calou, ela cai.', 'Desvie dos rojões e vá o mais longe que a dignidade permitir.', 'Quem assiste pode soltar um bode no caminho, uma vez por voo.'] },
+  careta: { name: 'Imitação Barata', tag: 'Sua cara vai virar prova', min: 3, go: 'Liberar a câmera',
+    how: ['O jogo pede uma cara. Você tem poucos segundos para achar ela aí dentro.', 'A câmera dispara sozinha, na hora que ela quiser.', 'O grupo vota na melhor atuação. Não existe segunda foto.'] },
+  seria: { name: 'Cara de Enterro', tag: 'Riu, morreu', min: 2, go: 'Estou de luto',
+    how: ['A câmera vigia a sua boca. Sorriu, está fora.', 'Quem for sorteado lê a frase em voz alta, com a cara mais séria do mundo.', 'A imagem não sai do seu celular. A vergonha sai.'] },
   tribunal: { name: 'Tribunal do Réveillon', tag: 'Ninguém vira o ano impune', min: 5, go: 'Ordem no recinto',
     how: ['O jogo lê uma acusação e o grupo aponta alguém.', 'A pessoa acusada se defende em voz alta e precisa enfiar três palavras absurdas no meio.', 'O júri decide. Absolvição vale muito ponto.'] },
 }
-export const FULL: GameId[] = ['taca', 'voz', 'pavio', 'regua', 'meia', 'retrato', 'penetra', 'tribunal']
-export const QUICK: GameId[] = ['taca', 'voz', 'pavio', 'penetra']
+export const FULL: GameId[] = ['taca', 'voz', 'pavio', 'galinha', 'regua', 'careta', 'meia', 'retrato', 'sopro', 'penetra', 'seria', 'tribunal']
+export const QUICK: GameId[] = ['taca', 'voz', 'galinha', 'pavio', 'careta', 'seria']
 
 export const QUESTIONS = [
   'Qual foi a compra mais burra que você fez este ano?',
@@ -81,7 +89,7 @@ export const BOMBS = [
   'O que não dizer para a sogra na ceia', 'Mensagens para nunca mandar bebendo', 'Motivos para te barrarem na porta do céu',
   'Merdas que {n} faria se ganhasse na Mega da Virada', 'Títulos de filme ruim sobre a vida de {n}', 'Profissões secretas de {n}',
   'Motivos para {n} aparecer no Cidade Alerta', 'Superpoderes inúteis que combinam com {n}', 'O que {n} grita na montanha-russa',
-  'Coisas que {n} faria no primeiro dia na presidência',
+  'Coisas que {n} faria no primeiro dia na presidência', 'Coisas que Jesus fala ao vivo na Kick para três pessoas',
 ]
 
 export const SCENES = [
@@ -90,7 +98,7 @@ export const SCENES = [
   'surfando numa pizza de calabresa', 'dormindo em pé no show da virada', 'tentando fazer baliza com um disco voador', 'cantando ópera no chuveiro sem água',
   'estourando o champanhe na própria cara', 'num desfile de carnaval de uma pessoa só', 'passeando com um dragão na coleira', 'fazendo ioga em cima de um camelo puto da vida',
   'fugindo com a travessa inteira de coxinha', 'levando nocaute do despertador', 'virando super-herói de cueca e pantufa',
-  'descendo até o chão e não conseguindo voltar', 'chorando abraçando um botijão de gás',
+  'descendo até o chão e não conseguindo voltar', 'chorando abraçando um botijão de gás', 'fazendo reunião de status no meio de uma luta de boxe',
 ]
 
 export const PAIRS: [string, string][] = [
@@ -104,7 +112,7 @@ export const CHARGES = [
   'dizer "tô chegando" ainda de toalha', 'visualizar, rir sozinho e deixar no vácuo', 'comer a última fatia e ajudar a procurar',
   'escolher o restaurante e reclamar do restaurante', 'mandar "precisamos conversar" e ir dormir', 'cantar tudo errado com a confiança de quem compôs',
   'roncar no filme inteiro e depois criticar o final', 'postar a única foto em que só essa pessoa saiu bem', 'inventar regra nova quando está perdendo',
-  'criar o grupo da viagem e não ir na viagem', 'soltar um pum e olhar feio para outra pessoa', 'sumir na hora de rachar a conta',
+  'marcar uma reunião que podia ser um áudio de 8 segundos', 'criar o grupo da viagem e não ir na viagem', 'soltar um pum e olhar feio para outra pessoa', 'sumir na hora de rachar a conta',
   'gritar "última!" e pedir mais quatro', 'começar a dieta às 23h59 com um pastel na mão', 'mandar mensagem para ex e chamar de encerramento de ciclo',
   'usar o banheiro da visita e não avisar que era melhor esperar',
 ]
@@ -116,4 +124,18 @@ export const WORDS = [
 export const ORDERS = [
   'Troque de mão, sem frescura', 'Fique num pé só, tipo flamingo', 'Dê uma voltinha, delícia', 'Desce até o chão. E volta, se der',
   'Rebole sem derramar', 'Ande como quem precisa muito do banheiro', 'Encare alguém sem rir', 'Bandeja lá em cima!', 'Brinde de bunda com alguém', 'Cinco passos para trás. Cuidado com o sofá',
+]
+
+export const FACES = [
+  'pisou descalço no cocô do cachorro, no escuro', 'viu a fatura do cartão de dezembro', 'está segurando um pum no elevador lotado',
+  'mandou áudio falando mal da pessoa para a própria pessoa', 'mordeu a coxinha e o recheio era uva-passa', 'está tentando parecer sexy com o olho cheio de xampu',
+  'recebeu meia de presente e precisa fingir alegria', 'ouviu "cadê os namoradinhos?" da tia', 'soltou o celular e está vendo ele cair em câmera lenta',
+  'acabou de lembrar que deixou o ferro ligado', 'está espirrando faz 40 segundos e o espirro não vem', 'ganhou no bicho e não pode contar para ninguém',
+]
+export const LINES = [
+  'O pepino pediu demissão.', 'Minha tia foi mordida por um pão.', 'Senhoras e senhores, a minha bunda dormiu primeiro.', 'O tamanduá não aceita Pix.',
+  'Eu não peidei. Foi o futuro.', 'Doutor, o supositório era sabor menta?', 'Enterraram o vovô com o controle da televisão.', 'O pombo sabe o que você fez.',
+  'Meu advogado é uma capivara, e ela é ótima.', 'Lambi a maçaneta e senti saudade.', 'Quem botou calcinha no peru?', 'O padre pediu para não repetir a sarrada.',
+  'Passei hidratante. Era maionese.', 'A cegonha me trouxe e pediu reembolso.', 'O gato assinou o contrato.', 'Eu vi o Papai Noel no motel.',
+  'Meu ovo esquerdo se chama Cláudio.', 'A geladeira me chamou de delícia.', 'Silêncio. O queijo está ouvindo.', 'Com licença, isso é um mamilo ou uma pizza?',
 ]

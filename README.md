@@ -14,6 +14,12 @@ Um abre a sala e manda o link. Cada pessoa passa pelo **confessionário** (selfi
 | Retrato Falado | Desenhe uma pessoa do grupo numa situação ridícula |
 | Penetra na Festa | Uma pessoa recebeu a palavra errada e não sabe |
 | Tribunal do Réveillon | Defesa em voz alta com três palavras absurdas |
+| Galinha Tenor | A galinha voa enquanto você grita no microfone; os outros soltam bodes |
+| Apaga Essa Porra | Sopre no microfone para apagar velas que reacendem |
+| Imitação Barata | Careta na câmera, disparo surpresa, votação |
+| Cara de Enterro | A câmera detecta o sorriso: riu, saiu |
+
+Som e vídeo são processados no próprio celular. Só a selfie e as fotos da Imitação Barata vão para o banco. Quem negar uma permissão joga pela alternativa de toque.
 
 No fim, todo mundo segura o pavio junto para o ano virar, e as profecias são abertas.
 
@@ -35,4 +41,4 @@ psql "$DATABASE_URL" -f schema.sql
 DATABASE_URL=postgres://... npm run dev
 ```
 
-`shared/engine.ts` tem as regras (só no servidor; `view()` decide o que cada celular pode ver), `api/game.ts` é a única função e `src/` é a interface. `npm test` simula noites inteiras.
+`shared/engine.ts` tem as regras (só no servidor; `view()` decide o que cada celular pode ver), `api/game.ts` é a única função e `src/` é a interface. A detecção de sorriso usa o [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0). `npm test` simula noites inteiras.

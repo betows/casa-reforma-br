@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { db } from './_db.js'
-import { GameError, act, newState, tick, view, type State } from '../shared/engine.js'
+import { GameError, act, newState, snapped, tick, view, type State } from '../shared/engine.js'
 import { PIDS, type Pid } from '../shared/content.js'
 
 const ALIVE = 20_000
@@ -75,17 +75,18 @@ async function handle(b: any) {
     return b.token && !p ? { ...out(s, v, null), kicked: true } : out(s, v, p)
   }
   if (b.op === 'photos') {
-    const r = await db().query("select p.pid, p.data from photos p join rooms r using(code) where code=$1 and (r.state->'players') is not null", [code])
-    return { photos: Object.fromEntries(r.rows.map((x: any) => [x.pid, x.data])) }
+    const r = await db().query("select pid, data from photos where code=$1 and pid like $2", [code, b.face ? 'x:%' : '%'])
+    return { photos: Object.fromEntries(r.rows.filter((x: any) => b.face || !x.pid.startsWith('x:')).map((x: any) => [x.pid.replace('x:', ''), x.data])) }
   }
   const { s, v } = await change(code, now, async (s, a, c) => {
     const p = who(s, b.token)
     if (!p) throw new GameError('Você saiu desta sala. Entre de novo.')
     a.add(p)
-    if (b.op === 'photo') {
+    if (b.op === 'photo' || b.op === 'snap') {
       if (typeof b.data !== 'string' || b.data.length > 90_000 || !/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(b.data)) throw new GameError('Foto inválida.')
-      await c.query('insert into photos values($1,$2,$3) on conflict(code,pid) do update set data=$3', [code, p, b.data])
-      s.players[p]!.photoV = now
+      await c.query('insert into photos values($1,$2,$3) on conflict(code,pid) do update set data=$3', [code, b.op === 'snap' ? 'x:' + p : p, b.data])
+      if (b.op === 'snap') snapped(s, a, p, b.at, now)
+      else s.players[p]!.photoV = now
     } else if (b.op === 'act') act(s, a, p, b.m ?? {}, now)
     else throw new GameError('Operação desconhecida.')
   })

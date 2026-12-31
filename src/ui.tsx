@@ -5,7 +5,7 @@ import type { View } from '../shared/engine'
 import { now, type Send } from './net'
 import { buzz, sfx } from './sound'
 
-export type Ctx = { view: View; photos: Record<string, string>; send: Send; photo: (d: string) => Promise<boolean> }
+export type Ctx = { view: View; photos: Record<string, string>; send: Send; photo: (d: string) => Promise<boolean>; snap: (d: string, at: number) => Promise<boolean> }
 export const Game = createContext<Ctx>(null as any)
 export const useGame = () => {
   const c = useContext(Game), { view } = c
@@ -68,7 +68,7 @@ export const Round = () => { const { view } = useContext(Game); return view.rs >
 export const others = (v: View) => v.players.map(p => p.id as string).filter(p => p !== v.me)
 
 /** Selfie recortada em quadrado e impressa em duas tintas, com retícula. */
-export async function printSelfie(file: File, color: string): Promise<string> {
+export async function printSelfie(file: Blob, color: string): Promise<string> {
   const url = URL.createObjectURL(file)
   try {
     const im = new Image(); im.src = url; await im.decode()

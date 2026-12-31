@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { nameOf, type Pid } from '../../shared/content'
+import { Num, Roulette } from '../anim'
 import { burst } from '../fx'
 import { now } from '../net'
 import { buzz, sfx } from '../sound'
@@ -16,9 +17,9 @@ export function Voz() {
 }
 export function VozShow() {
   const { d } = useGame()
-  return <Screen theme="vermelho"><Round /><div class="mid"><p class="lead">{d.q}</p><blockquote>{d.text}</blockquote><div class="reveal"><Face p={d.author} size={130} /></div><h1>Foi {nameOf(d.author)}</h1>
+  return <Screen theme="vermelho"><Round /><div class="mid"><p class="lead">{d.q}</p><blockquote>{d.text}</blockquote><Roulette to={d.author} size={130}><h1>Foi {nameOf(d.author)}</h1>
     <p class="lead">{d.fooled ? `Enganou ${d.fooled} ${d.fooled === 1 ? 'pessoa' : 'pessoas'}.` : 'Não enganou ninguém. Que vergonha.'}</p>
-    <div class="row">{Object.entries(d.votes as Record<string, string>).filter(([p]) => p !== d.author).map(([p, v]) => <span class="arrow"><Face p={p} size={36} />→<Face p={v} size={36} /></span>)}</div><Ready /></div></Screen>
+    <div class="row">{Object.entries(d.votes as Record<string, string>).filter(([p]) => p !== d.author).map(([p, v]) => <span class="arrow"><Face p={p} size={36} />→<Face p={v} size={36} /></span>)}</div><Ready /></Roulette></div></Screen>
 }
 /* ---------- Pavio Curto ---------- */
 const Bomb = () => <svg viewBox="0 0 200 220" class="bomb"><path class="wick" d="M118 62q6-34 34-30t30-20" fill="none" stroke="#ffe9b8" stroke-width="7" stroke-linecap="round" /><g class="spark"><path d="M182 0v26M169 13h26M173 4l18 18M191 4l-18 18" stroke="#ffc21a" stroke-width="4" stroke-linecap="round" /></g><rect x="88" y="52" width="44" height="28" rx="5" transform="rotate(12 110 66)" fill="#e8352e" /><circle cx="96" cy="140" r="74" fill="#e8352e" /><path d="M22 140a74 74 0 0 0 148 0z" fill="#b71f1c" /><path d="M48 112q14-32 44-34" fill="none" stroke="#fff3d6" stroke-width="9" stroke-linecap="round" /><text x="96" y="158" text-anchor="middle" font-family="Shrikhand" font-size="38" fill="#ffc21a">24:05</text></svg>
@@ -55,7 +56,7 @@ export function Regua() {
 }
 export function ReguaShow() {
   const { d } = useGame(), l = Object.entries(d.guesses as Record<string, number>).filter(([p]) => p !== d.who)
-  return <Screen theme="azul"><Round /><div class="mid"><Face p={d.who} size={90} /><p class="lead">{d.dial[0]}</p><div class="big">{d.value}</div>
+  return <Screen theme="azul"><Round /><div class="mid"><Face p={d.who} size={90} /><p class="lead">{d.dial[0]}</p><div class="big"><Num v={d.value} ms={1400} /></div>
     <div class="scale"><i class="truth" style={{ left: d.value + '%' }} />{l.sort((a, b) => a[1] - b[1]).map(([p, v], i) => <span style={{ left: v + '%', top: i % 2 ? '34px' : '-58px' }}><Face p={p} size={40} /><b>{v}</b></span>)}</div>
     <div class="ends"><span>{d.dial[1]}</span><span>{d.dial[2]}</span></div><Ready /></div></Screen>
 }
@@ -74,9 +75,9 @@ export function PenetraVote() {
 }
 export function PenetraShow() {
   const { d, view } = useGame()
-  return <Screen theme="verde"><Round /><div class="mid"><div class="reveal"><Face p={d.penetra} size={130} /></div><h1>{d.caught ? `Pegaram ${nameOf(d.penetra)}` : `${nameOf(d.penetra)} escapou`}</h1>
+  return <Screen theme="verde"><Round /><div class="mid"><Roulette to={d.penetra} size={130}><h1>{d.caught ? `Pegaram ${nameOf(d.penetra)}` : `${nameOf(d.penetra)} escapou`}</h1>
     <div class="words"><p>O grupo tinha<b>{d.word}</b></p><p>{nameOf(d.penetra)} tinha<b>{d.odd}</b></p></div>
-    <div class="tally">{view.players.filter(p => Object.values(d.votes).includes(p.id)).map(p => <p><b>{nameOf(p.id)}</b><Votes votes={d.votes} k={p.id} /></p>)}</div><Ready /></div></Screen>
+    <div class="tally">{view.players.filter(p => Object.values(d.votes).includes(p.id)).map(p => <p><b>{nameOf(p.id)}</b><Votes votes={d.votes} k={p.id} /></p>)}</div><Ready /></Roulette></div></Screen>
 }
 /* ---------- Tribunal ---------- */
 export function Tribunal() {

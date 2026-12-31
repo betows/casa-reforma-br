@@ -1,5 +1,5 @@
 // Motor do jogo: funções puras sobre o estado da sala. Só o servidor roda isto.
-import { BOMBS, CHARGES, DIALS, FULL, GAMES, ORDERS, PAIRS, PIDS, QUESTIONS, SCENES, WORDS, nameOf, type GameId, type Pid } from './content.js'
+import { BOMBS, CHARGES, DIALS, FACES, FULL, LINES, GAMES, ORDERS, PAIRS, PIDS, QUESTIONS, SCENES, WORDS, nameOf, type GameId, type Pid } from './content.js'
 
 export type Stroke = { c: number; w: number; p: number[] }
 type Player = { token: string; score: number; photoV: number }
@@ -106,6 +106,14 @@ function beginGame(s: State, a: Active, now: number) {
     return { word: pair[0], odd: pair[1], penetra: p, order: shuffle(ps) }
   })
   if (id === 'tribunal') g.rounds = [0, 1].map(() => ({ charge: CHARGES[draw(s.used.charges, CHARGES.length)], words: shuffle(WORDS).slice(0, 3) }))
+  if (id === 'sopro') g.rounds = [{}]
+  if (id === 'galinha') g.rounds = shuffle(ps).map(p => ({ who: p }))
+  if (id === 'careta') g.rounds = shuffle(FACES).slice(0, 2).map(face => ({ face }))
+  if (id === 'seria') {
+    const lines = shuffle(LINES), out: any[] = []
+    while (out.length < 8) for (const p of shuffle(ps)) if (out.length < 8) out.push({ p, text: lines[out.length] })
+    g.rounds = [{ lines: out }]
+  }
   if (!g.rounds.length) return nextGame(s, now)
   beginRound(s, a, now)
 }
@@ -113,6 +121,10 @@ function beginGame(s: State, a: Active, now: number) {
 function beginRound(s: State, a: Active, now: number) {
   const id = s.lineup[s.i], r = s.g.rounds[s.g.r]
   if (id === 'taca') { const st = now + 5000; return go(s, now, 'taca.play', 40, { start: st, until: st + 30000 }) }
+  if (id === 'sopro') { const st = now + 4500; return go(s, now, 'sopro.play', 33, { start: st, until: st + 25000 }) }
+  if (id === 'galinha') { const st = now + 4500; return go(s, now, 'galinha.play', 40, { start: st, until: st + 32000, sab: [] }) }
+  if (id === 'careta') return go(s, now, 'careta.snap', 24, { shot: now + 7000 + rnd(3500) })
+  if (id === 'seria') { const st = now + 9000; return go(s, now, 'seria.play', 52, { start: st, until: st + 40000 }) }
   if (id === 'voz') return go(s, now, 'voz.guess', 35)
   if (id === 'pavio') {
     const ps = here(s, a)
@@ -138,6 +150,7 @@ function awaited(s: State, a: Active): string[] {
   switch (s.ph.k) {
     case 'lobby': case 'pavio.play': case 'count': case 'awards': return ['*nunca*']
     case 'regua.guess': return ps.filter(p => p !== r.who)
+    case 'galinha.play': return [r.who]
     case 'retrato.guess': return ps.filter(p => p !== r.artist)
     case 'tribunal.def': return [s.ph.d.accused]
     case 'tribunal.verdict': return ps.filter(p => p !== s.ph.d.accused)
@@ -160,6 +173,31 @@ function resolve(s: State, a: Active, now: number) {
       const best = Math.max(0, ...Object.values(inn) as number[])
       for (const [p, v] of Object.entries(inn)) { add(s, p, v * 1.5 + (v === best && v > 0 ? 50 : 0)); stat(s, p, 'spill', 100 - v) }
       return go(s, now, 'taca.show', 14, { res: inn })
+    }
+    case 'sopro.play': {
+      const best = Math.max(0, ...Object.values(inn) as number[])
+      for (const [p, v] of Object.entries(inn)) { add(s, p, best ? v / best * 120 + (v === best ? 40 : 0) : 0); stat(s, p, 'blow', v) }
+      return go(s, now, 'sopro.show', 14, { res: inn })
+    }
+    case 'galinha.play': {
+      const m = inn[r.who] ?? 0; r.m = m
+      add(s, r.who, m / 2); stat(s, r.who, 'sing', m)
+      if (m < 300) for (const p of d.sab) add(s, p, 25)
+      return go(s, now, 'galinha.show', 9, { m, sab: d.sab, best: g.rounds.filter((x: any) => x.m !== undefined).sort((x: any, y: any) => y.m - x.m)[0].who })
+    }
+    case 'careta.snap': {
+      const who = Object.keys(inn).filter(p => inn[p])
+      return who.length < 2 ? nextRound(s, a, now) : go(s, now, 'careta.vote', 40, { who })
+    }
+    case 'careta.vote': {
+      const n = tally(inn)
+      for (const p of Object.keys(n)) { add(s, p, n[p] * 70); stat(s, p, 'face', n[p]) }
+      return go(s, now, 'careta.show', 14, { who: d.who, votes: inn, best: top(n) })
+    }
+    case 'seria.play': {
+      const full = d.until - d.start
+      for (const [p, v] of Object.entries(inn)) { add(s, p, v / full * 100 + (v >= full ? 60 : 0)); stat(s, p, 'poker', v); if (v < full) stat(s, p, 'laugh', full - v) }
+      return go(s, now, 'seria.show', 14, { res: inn, full })
     }
     case 'voz.guess': {
       let fooled = 0
@@ -234,6 +272,7 @@ function resolve(s: State, a: Active, now: number) {
       if (guilty !== free) for (const [p, v] of vs) if (v === cond) add(s, p, 50)
       return go(s, now, 'tribunal.show', 12, { accused: d.accused, guilty, free, cond })
     }
+    case 'sopro.show': case 'galinha.show': case 'careta.show': case 'seria.show':
     case 'taca.show': case 'voz.show': case 'pavio.show': case 'regua.show': case 'meia.show':
     case 'retrato.show': case 'penetra.show': case 'tribunal.show': return nextRound(s, a, now)
     case 'hold': return go(s, now, 'count', 11, { all: complete(s, a), breaks: d.breaks })
@@ -245,6 +284,11 @@ const TITLES: [string, 1 | -1, string, string][] = [
   ['boom', 1, 'Ímã de bomba', 'Se tem merda acontecendo, está na sua mão.'],
   ['fooled', 1, 'Cara de pau profissional', 'Mente olhando no olho. Escondam as carteiras.'],
   ['clock', -1, 'Relógio suíço', 'Conta segundos melhor que micro-ondas. Dom inútil, porém dom.'],
+  ['laugh', 1, 'Hiena oficial', 'Ri de qualquer merda. Inclusive desta.'],
+  ['sing', 1, 'Galinha de ouro', 'Os vizinhos já ligaram. Duas vezes.'],
+  ['blow', 1, 'Pulmão de borracheiro', 'Enche pneu de caminhão na boca.'],
+  ['face', 1, 'Oscar de pior cara', 'Nem precisou atuar.'],
+  ['poker', 1, 'Coração de geladeira', 'Não ri nem em velório de palhaço.'],
   ['guilty', 1, 'Ficha suja', 'Foi culpa sua. Seja lá o que for.'],
   ['spill', 1, 'Mão de manteiga', 'O chão está mais bêbado que todo mundo.'],
   ['escaped', 1, 'Penetra VIP', 'Entrou sem convite, comeu tudo e levou marmita.'],
@@ -290,6 +334,11 @@ function clean(s: State, p: Pid, v: any): any {
       s.conf[p] = c; return true
     }
     case 'taca.play': return int(v, 0, 100)
+    case 'sopro.play': return int(v, 0, 300)
+    case 'galinha.play': if (p !== r.who) throw new GameError('Não é a sua vez.'); return int(v, 0, 320)
+    case 'careta.snap': return false // a foto entra por snap()
+    case 'careta.vote': if (v === p) throw new GameError('Votar em si é feio até para você.'); if (!s.ph.d.who.includes(v)) throw new GameError('Pessoa inválida.'); return v
+    case 'seria.play': return p in s.ph.in ? s.ph.in[p] : int(v, 0, s.ph.d.until - s.ph.d.start)
     case 'voz.guess': return person(s, v)
     case 'regua.guess': if (p === r.who) throw new GameError('Essa régua é sua.'); return int(v, 0, 100)
     case 'meia.play': return v === null ? null : int(v, -20000, 20000)
@@ -320,6 +369,10 @@ export function act(s: State, a: Active, p: Pid, m: any, now: number) {
     if (k !== 'pavio.play' || d.holder !== p || m.to === p || now < d.since) return
     d.from = p; d.holder = person(s, m.to); d.since = now + 900; d.hops++; return
   }
+  if (m.type === 'goat') {
+    if (k === 'galinha.play' && p !== s.g.rounds[s.g.r].who && !s.ph.d.sab.includes(p)) s.ph.d.sab.push(p)
+    return
+  }
   if (m.type === 'hold') {
     if (k === 'hold') { s.ph.in[p] = !!m.on; if (complete(s, a)) resolve(s, a, now) }
     else if (k === 'count' && !m.on && s.ph.d.all && s.ph.d.breaks < 3) go(s, now, 'hold', 60, { breaks: s.ph.d.breaks + 1, broke: p })
@@ -331,6 +384,13 @@ export function act(s: State, a: Active, p: Pid, m: any, now: number) {
     s.ph.in[p] = clean(s, p, m.v)
     if (complete(s, a)) resolve(s, a, now)
   }
+}
+
+/** A foto da careta já foi guardada pelo servidor: registra a participação. */
+export function snapped(s: State, a: Active, p: Pid, at: number, now: number) {
+  if (s.ph.k !== 'careta.snap' || s.ph.at !== at) throw new GameError('O tempo dessa foto acabou.')
+  s.ph.in[p] = true
+  if (complete(s, a)) resolve(s, a, now)
 }
 
 /** O que cada celular pode ver. Tudo que é segredo fica no servidor. */
@@ -350,7 +410,10 @@ export function view(s: State, p: Pid | null) {
     case 'retrato.draw': { const m = s.g.rounds.find((y: any) => y.artist === me); x = { until: d.until, subject: m?.subject, scene: m?.scene }; break }
     case 'retrato.guess': case 'retrato.show': x = { ...d, artist: r.artist, strokes: r.strokes, options: r.options }; break
     case 'penetra.talk': x = { word: p && r.order.includes(p) ? (p === r.penetra ? r.odd : r.word) : null, order: r.order }; break
-    case 'penetra.show': case 'taca.show': x = d; break
+    case 'penetra.show': case 'taca.show': case 'sopro.play': case 'sopro.show': case 'seria.show': x = d; break
+    case 'galinha.play': case 'galinha.show': x = { ...d, who: r.who }; break
+    case 'careta.snap': case 'careta.vote': case 'careta.show': x = { ...d, face: r.face }; break
+    case 'seria.play': x = { ...d, lines: r.lines }; break
     case 'tribunal.vote': x = { charge: r.charge }; break
     case 'tribunal.def': case 'tribunal.verdict': case 'tribunal.show': x = { ...d, charge: r.charge, words: r.words }; break
     case 'hold': case 'count': x = { ...d, on: s.ph.in }; break
@@ -361,7 +424,7 @@ export function view(s: State, p: Pid | null) {
   }
   return {
     code: s.code, me: p, k, at, end: k === 'pavio.play' ? null : d.until ?? s.ph.end,
-    game: s.i >= 0 && s.i < s.lineup.length ? s.lineup[s.i] : null, step: s.i + 1, total: s.lineup.length,
+    game: s.i >= 0 && s.i < s.lineup.length ? s.lineup[s.i] : null, step: s.i + 1, total: s.lineup.length, cam: s.lineup.includes('seria'),
     r: s.g.r + 1, rs: s.g.rounds.length, d: x, mine: s.ph.in[me], isIn: me in s.ph.in,
     players: joined(s).map(q => ({ id: q, score: s.players[q]!.score, photoV: s.players[q]!.photoV, done: q in s.ph.in })),
   }

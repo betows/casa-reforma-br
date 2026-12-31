@@ -8,16 +8,21 @@ import { FULL, GAMES, PEOPLE, QUICK, nameOf, type GameId, type Pid } from '../sh
 import { burst, initFx, rocket, setBoom, show, sparks } from './fx'
 import { api, now, session, useRoom } from './net'
 import { buzz, muted, setMuted, sfx, unlock } from './sound'
+import { Num, Pop } from './anim'
+import { closeCam, closeMic, loadFace, openCam, openMic, prefetchFace } from './media'
 import { Btn, Emblem, Face, Fuse, Game, Ready, Screen, Waiting, useGame, useNow } from './ui'
 import { Confess } from './games/confess'
 import { Taca, TacaShow, enableTilt } from './games/taca'
 import { Meia, MeiaShow } from './games/meia'
 import { Retrato, RetratoGuess } from './games/retrato'
+import { Galinha, GalinhaShow, Sopro, SoproShow } from './games/mic'
+import { Careta, CaretaVote, Seria, SeriaShow } from './games/cam'
 import { Defesa, Pavio, PavioShow, Penetra, PenetraShow, PenetraVote, Regua, ReguaShow, Tribunal, TribunalShow, Veredito, Voz, VozShow } from './games/social'
 
-const THEME: Record<GameId, string> = { taca: 'amarelo', voz: 'vermelho', pavio: 'noite', regua: 'azul', meia: 'breu', retrato: 'papel', penetra: 'verde', tribunal: 'rosa' }
+const THEME: Record<GameId, string> = { taca: 'amarelo', voz: 'vermelho', pavio: 'noite', regua: 'azul', meia: 'breu', retrato: 'papel', penetra: 'verde', tribunal: 'rosa', sopro: 'laranja', galinha: 'ceu', careta: 'menta', seria: 'luto' }
+const INKS: Record<string, string> = { noite: '#0a1c2e', breu: '#05090f', vermelho: '#e8352e', amarelo: '#ffc21a', azul: '#2456e6', verde: '#0b7f57', rosa: '#f58fb0', papel: '#f7e3b8', laranja: '#ff8a1f', ceu: '#7fd0ea', menta: '#9be3c1', luto: '#cfc8b8' }
 const ALL = PEOPLE.map(p => p.id)
-const Logo = () => <h1 class="logo"><span>Meia-Noite</span><small>e</small><span>Cinco</span></h1>
+const Logo = () => <h1 class="logo"><span><Pop text="Meia-Noite" /></span><small>e</small><span><Pop text="Cinco" delay={380} /></span></h1>
 
 /** Quanto falta para a virada de verdade, no relógio do celular. */
 function untilNewYear() {
@@ -32,7 +37,7 @@ function Home({ enter, note }: { enter: (code: string) => void; note: string }) 
   const [code, setCode] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(note)
   useEffect(() => { show(ALL, 5, 500); const t = setInterval(() => { if (!document.hidden) show([ALL[Math.floor(Math.random() * 5)]], 1) }, 1900); return () => clearInterval(t) }, [])
   const create = async () => { setBusy(true); try { enter((await api({ op: 'create' })).code) } catch (e: any) { setErr(e.message); setBusy(false) } }
-  return <Screen theme="noite" cls="home"><Clock /><Logo /><p class="lead">Oito jogos, cinco amizades em risco e nenhum adulto responsável.</p>
+  return <Screen theme="noite" cls="home"><Clock /><Logo /><p class="lead">Doze jogos, cinco amizades em risco e nenhum adulto responsável.</p>
     <div class="enter"><Btn onClick={create} disabled={busy}>{busy ? 'Abrindo...' : 'Abrir uma sala'}</Btn>
       <form onSubmit={e => { e.preventDefault(); if (code.length === 4) enter(code) }}><input value={code} maxLength={4} placeholder="CÓDIGO" aria-label="Código da sala" autocapitalize="characters" autocomplete="off" onInput={e => setCode((e.target as any).value.toUpperCase().replace(/[^A-Z]/g, ''))} /><Btn type="submit" kind="paper" disabled={code.length < 4}>Entrar</Btn></form>
       {err && <p role="alert">{err}</p>}</div></Screen>
@@ -53,24 +58,29 @@ function Lobby() {
   }
   return <Screen theme="noite"><Clock /><p class="round">Sua sala</p><div class="code">{view.code}</div><Btn kind="paper" onClick={share}>{ok || 'Mandar o link no grupo'}</Btn>
     <div class="row lobby">{PEOPLE.map(p => <div><Face p={p.id} size={58} off={!isIn(p.id)} /><b>{p.name}</b></div>)}</div>
-    {me ? <><div class="seg" role="group" aria-label="Duração"><button class={pick.length === FULL.length ? 'on' : ''} onClick={() => setPick(FULL)}>Noite completa<i>uns 45 min</i></button><button class={pick.join() === QUICK.join() ? 'on' : ''} onClick={() => setPick(QUICK)}>Rapidinha<i>uns 20 min</i></button></div>
+    {me ? <><div class="seg" role="group" aria-label="Duração"><button class={pick.length === FULL.length ? 'on' : ''} onClick={() => setPick(FULL)}>Noite completa<i>uns 70 min</i></button><button class={pick.join() === QUICK.join() ? 'on' : ''} onClick={() => setPick(QUICK)}>Rapidinha<i>uns 30 min</i></button></div>
       <ul class="menu">{FULL.map(g => <li><button aria-pressed={pick.includes(g)} class={`t-${THEME[g]} ` + (pick.includes(g) ? '' : 'out')} onClick={() => setPick(FULL.filter(x => x === g ? !pick.includes(g) : pick.includes(x)))}><b>{GAMES[g].name}</b><span>{GAMES[g].tag}</span></button></li>)}</ul>
       <div class="sticky"><Btn disabled={n < 3 || !pick.length} onClick={() => send({ type: 'start', lineup: pick })}>{n < 3 ? `Faltam ${3 - n} para começar` : n < 5 ? `Começar com ${n}` : 'Começar a noite'}</Btn></div></> : <p class="lead">Telão ligado. A festa começa nos celulares.</p>}</Screen>
 }
 function Intro() {
   const { view, d, me, submit } = useGame(), g = GAMES[d.game as GameId]
-  useEffect(() => { sfx.intro() }, [])
-  const ok = async () => { unlock(); if (d.game === 'taca') await enableTilt(); submit(true) }
+  const [ask, setAsk] = useState(false)
+  useEffect(() => { sfx.intro(); if (d.game === 'seria') loadFace() }, [])
+  const ok = async () => { unlock(); setAsk(true)
+    if (d.game === 'taca') await enableTilt()
+    if (d.game === 'sopro' || d.game === 'galinha') await openMic()
+    if (d.game === 'careta' || d.game === 'seria') await openCam()
+    setAsk(false); submit(true) }
   return <Screen theme={THEME[d.game as GameId]} cls="intro"><div class="rays" /><p class="round">Jogo {view.step} de {view.total}</p>
-    <div class="label"><h1>{g.name}</h1><p>{g.tag}</p></div><ol class="how">{g.how.map(h => <li>{h}</li>)}</ol>
-    {me && !view.isIn ? <Btn onClick={ok}>{g.go}</Btn> : <Waiting text="Tem gente lendo as regras bem devagar" />}</Screen>
+    <div class="label"><h1><Pop text={g.name} /></h1><p>{g.tag}</p></div><ol class="how">{g.how.map(h => <li>{h}</li>)}</ol>
+    {me && !view.isIn ? <Btn onClick={ok} disabled={ask}>{ask ? 'Aceite a permissão aí' : g.go}</Btn> : <Waiting text="Tem gente lendo as regras bem devagar" />}</Screen>
 }
 function Board() {
   const { view, d } = useGame(), [up, setUp] = useState(false), max = Math.max(1, ...view.players.map(p => p.score))
   useEffect(() => { const t = setTimeout(() => { setUp(true); sfx.whoosh() }, 350); const w = [...view.players].sort((a, b) => (d.gain[b.id] ?? 0) - (d.gain[a.id] ?? 0))[0]; const u = setTimeout(() => show([w.id], 3), 1500); return () => { clearTimeout(t); clearTimeout(u) } }, [])
   const lead = [...view.players].sort((a, b) => b.score - a.score)
   return <Screen theme="noite"><p class="round">Depois de {view.step} de {view.total}</p><h1>{lead[0].score === lead[1]?.score ? 'Empate. Resolvam no tapa' : `${nameOf(lead[0].id)} está se achando`}</h1>
-    <div class="sky">{view.players.map(p => { const v = up ? p.score : p.score - (d.gain[p.id] ?? 0); return <div class="lane" style={{ '--pc': PEOPLE.find(x => x.id === p.id)!.color } as any}><div class="ship" style={{ bottom: `${v / max * 66}%` }}><em>{d.gain[p.id] ? '+' + d.gain[p.id] : ''}</em><Face p={p.id} size={54} /><b>{p.score}</b><i /></div><span>{nameOf(p.id)}</span></div> })}</div>
+    <div class="sky">{view.players.map(p => { const v = up ? p.score : p.score - (d.gain[p.id] ?? 0); return <div class="lane" style={{ '--pc': PEOPLE.find(x => x.id === p.id)!.color } as any}><div class="ship" style={{ bottom: `${v / max * 66}%` }}><em>{d.gain[p.id] ? '+' + d.gain[p.id] : ''}</em><Face p={p.id} size={54} /><b><Num v={p.score} from={p.score - (d.gain[p.id] ?? 0)} ms={1500} delay={350} /></b><i /></div><span>{nameOf(p.id)}</span></div> })}</div>
     {d.next && <p class="lead">A seguir: {GAMES[d.next as GameId].name}</p>}<Ready /></Screen>
 }
 function Hold() {
@@ -100,6 +110,7 @@ const SCREENS: Record<string, any> = {
   'taca.play': Taca, 'taca.show': TacaShow, 'voz.guess': Voz, 'voz.show': VozShow, 'pavio.play': Pavio, 'pavio.show': PavioShow,
   'regua.guess': Regua, 'regua.show': ReguaShow, 'meia.play': Meia, 'meia.show': MeiaShow, 'retrato.draw': Retrato,
   'retrato.guess': RetratoGuess, 'retrato.show': () => <RetratoGuess show />, 'penetra.talk': Penetra, 'penetra.vote': PenetraVote, 'penetra.show': PenetraShow,
+  'sopro.play': Sopro, 'sopro.show': SoproShow, 'galinha.play': Galinha, 'galinha.show': GalinhaShow, 'careta.snap': Careta, 'careta.vote': CaretaVote, 'careta.show': () => <CaretaVote show />, 'seria.play': Seria, 'seria.show': SeriaShow,
   'tribunal.vote': Tribunal, 'tribunal.def': Defesa, 'tribunal.verdict': Veredito, 'tribunal.show': TribunalShow,
 }
 function Bar() {
@@ -115,11 +126,15 @@ function Room({ code, leave }: { code: string; leave: (note: string) => void }) 
   const { view } = r
   const join = async (pid: Pid, force = false) => { unlock(); try { const x = await api({ op: 'join', code, pid, force }); const s = { pid, token: x.token }; session.set(code, s); setNote(''); setSess(s) } catch (e: any) { setNote(e.message === 'taken' ? `${nameOf(pid)} acabou de entrar.` : e.message) } }
   useEffect(() => { let l: any; const f = async () => { try { if (!document.hidden) l = await (navigator as any).wakeLock?.request('screen') } catch { /* sem suporte */ } }; f(); document.addEventListener('visibilitychange', f); return () => { document.removeEventListener('visibilitychange', f); l?.release?.() } }, [sess?.token])
+  const game = view?.game; useEffect(() => { if (game !== 'sopro' && game !== 'galinha') closeMic(); if (game !== 'careta' && game !== 'seria') closeCam() }, [game])
+  const cam = view?.cam; useEffect(() => { if (cam) prefetchFace() }, [cam])
+  const theme = view ? view.game ? view.k === 'board' ? 'noite' : THEME[view.game] : view.k === 'confess' && !view.isIn ? 'papel' : 'noite' : 'noite', prev = useRef(['noite', 'noite'])
+  if (prev.current[1] !== theme) prev.current = [prev.current[1], theme]
   if (!view) return <Screen theme="noite"><div class="mid"><p class="lead">{r.offline ? 'Sem conexão. Tentando de novo...' : 'Abrindo a sala...'}</p></div></Screen>
   const toast = r.err || note || (r.offline ? 'Sem conexão. Tentando voltar...' : '')
   if (!sess && !tv) return <>{toast && <div class="toast" role="alert">{toast}</div>}<Who code={code} taken={view.players.map(p => p.id)} join={join} watch={() => { unlock(); setTv(true) }} /></>
   const S = SCREENS[view.k] ?? Lobby
-  return <Game.Provider value={{ view, photos: r.photos, send: r.send, photo: r.photo }}><Bar />{toast && <div class="toast" role="alert">{toast}</div>}<S key={view.k === 'hold' || view.k === 'count' ? 'fim' : view.at} /></Game.Provider>
+  return <Game.Provider value={{ view, photos: r.photos, send: r.send, photo: r.photo, snap: r.snap }}><Bar />{toast && <div class="toast" role="alert">{toast}</div>}<div class={'stage' + (theme === 'noite' ? ' night' : '')} style={{ '--from': INKS[prev.current[0]] } as any} key={'t' + theme}><S key={view.k === 'hold' || view.k === 'count' ? 'fim' : view.at} /></div></Game.Provider>
 }
 /** Surpresa: se a virada de verdade acontecer durante o jogo, ele para e comemora. */
 function Midnight() {

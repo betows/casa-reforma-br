@@ -13,6 +13,7 @@
   "dependencies": {
     "@fontsource/barlow-condensed": "^6.0.2",
     "@fontsource/shrikhand": "^6.0.0",
+    "@mediapipe/tasks-vision": "^1.5.0",
     "pg": "^8.23.1",
     "preact": "^11.3.0"
   },

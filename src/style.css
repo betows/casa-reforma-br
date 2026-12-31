@@ -134,3 +134,78 @@ body:has(.midnight) #fx{z-index:30}body:has(.midnight) #app{z-index:20}
 @media (min-width:900px){body{font-size:1.4rem}.screen{padding-inline:max(20px,calc(50vw - 380px))}}
 @media (max-height:700px){.screen{gap:11px}.mid{gap:12px}.grip{width:180px;height:180px}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* ---------- movimento ----------
+   As entradas usam translate/scale/rotate individuais para somar com os transforms de layout. */
+:root{--spring:cubic-bezier(.2,1.5,.35,1);--out:cubic-bezier(.16,1,.3,1)}
+@supports (transition-timing-function:linear(0,1)){:root{--spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017,1.077,1.104 24%,1.109 25.7%,1.1,1.06 34.9%,1.013 41%,.991 46.4%,.988 50.8%,1.001 69%,1)}}
+.t-laranja{--bg:#ff8a1f;--fg:var(--ink);--btn:var(--ink);--btnfg:var(--cream)}
+.t-ceu{--bg:#7fd0ea;--fg:var(--ink);--btn:var(--red);--btnfg:var(--cream)}
+.t-menta{--bg:#9be3c1;--fg:var(--ink);--btn:var(--ink);--btnfg:var(--cream)}
+.t-luto{--bg:#cfc8b8;--fg:var(--ink);--btn:var(--ink);--btnfg:var(--cream)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* troca de jogo: a cor nova abre em disco por cima da anterior */
+.stage{background:var(--from);min-height:100dvh}.stage.night{background:none}
+.stage.night:before{content:'';position:fixed;inset:0;z-index:5;pointer-events:none;background:var(--from);animation:close .65s var(--out) forwards}
+@keyframes close{from{clip-path:circle(150vmax at 50% 42vh)}to{clip-path:circle(0 at 50% 42vh)}}
+.stage>.screen{animation:iris .7s var(--out) backwards}
+.stage>.t-noite{animation-name:fade}
+@keyframes iris{from{clip-path:circle(0 at 50% 42vh)}to{clip-path:circle(150vmax at 50% 42vh)}}
+@keyframes fade{from{opacity:0}}
+/* retícula de impressão andando devagar no fundo */
+.screen:not(.t-noite):not(.t-breu):not(.intro):before{content:'';position:absolute;inset:-60px;z-index:0;pointer-events:none;opacity:.09;background:radial-gradient(circle,var(--fg) 26%,#0000 28%) 0 0/20px 20px;-webkit-mask:linear-gradient(200deg,#000,#0000 42%);mask:linear-gradient(200deg,#000,#0000 42%);animation:drift 6s linear infinite}
+@keyframes drift{to{translate:20px 20px}}
+.screen>*{position:relative}.screen>.sticky{position:sticky}.blind .round,.rays{position:absolute}
+
+/* entrada em cascata */
+.screen>*:not(.rays):not(.mid):not(canvas):not(.sticky),.mid>*,.after>*{animation:rise .62s var(--spring) backwards;animation-delay:calc(var(--n,0)*65ms + 90ms)}
+.mid>:nth-child(2),.screen>:nth-child(2),.after>:nth-child(2){--n:1}.mid>:nth-child(3),.screen>:nth-child(3),.after>:nth-child(3){--n:2}.mid>:nth-child(4),.screen>:nth-child(4),.after>:nth-child(4){--n:3}.mid>:nth-child(5),.screen>:nth-child(5),.after>:nth-child(5){--n:4}.mid>:nth-child(n+6),.screen>:nth-child(n+6),.after>:nth-child(n+6){--n:5}
+@keyframes rise{from{opacity:0;translate:0 34px;scale:.94}}
+.pick button,.who button,.opts button,.menu li,.targets button,.queue li,.rank li,.evidence b,.glasses>div,.taps>div{animation:popin .55s var(--spring) backwards;animation-delay:calc(var(--k,0)*60ms + 200ms)}
+:is(.pick,.who,.opts,.menu,.targets,.queue,.rank,.evidence,.glasses,.taps)>:nth-child(2){--k:1}:is(.pick,.who,.opts,.menu,.targets,.queue,.rank,.evidence,.glasses,.taps)>:nth-child(3){--k:2}:is(.pick,.who,.opts,.menu,.targets,.queue,.rank,.evidence,.glasses,.taps)>:nth-child(4){--k:3}:is(.pick,.who,.opts,.menu,.targets,.queue,.rank,.evidence,.glasses,.taps)>:nth-child(n+5){--k:4}
+@keyframes popin{from{opacity:0;scale:.5;rotate:-7deg}}
+blockquote{animation:slap .5s .15s var(--spring) backwards!important}@keyframes slap{from{opacity:0;scale:1.7;rotate:9deg}}
+
+/* letras com mola */
+.w{display:inline-block;white-space:nowrap}.w+.w{margin-left:.24em}.l{display:inline-block;font-style:inherit;animation:letter .7s var(--spring) backwards}
+@keyframes letter{from{opacity:0;translate:0 -.9em;rotate:-24deg;scale:.6 1.4}}
+.logo .l{animation:letter .8s var(--spring) backwards}.label{animation:tilt 5s ease-in-out .9s infinite alternate}@keyframes tilt{to{rotate:3deg;translate:0 -6px}}
+.label p{animation:rise .6s .5s var(--spring) backwards}.how li{animation:rise .55s var(--spring) backwards}.how li:nth-child(1){animation-delay:.45s}.how li:nth-child(2){animation-delay:.57s}.how li:nth-child(3){animation-delay:.69s}
+
+/* botões: afundam, voltam com mola, e um brilho passa de tempo em tempo */
+.btn{transition:scale .35s var(--spring),opacity .2s;overflow:hidden}.btn:active{transform:none;scale:.92 .88;transition-duration:.06s}
+.btn:not(:disabled):after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,#0000 42%,#ffffff55 50%,#0000 58%);translate:-100%;animation:sheen 4.5s 1.6s infinite}@keyframes sheen{30%,to{translate:100%}}
+.pick button,.who button,.opts button,.targets button,.inks button,.polaroid{transition:scale .35s var(--spring),background-color .2s,box-shadow .2s,opacity .25s}.pick button:active,.who button:active,.opts button:active,.targets button:active{transform:none;scale:.88}.targets button:nth-child(2):active,.targets button:nth-child(3):active{transform:translateY(-24px)}
+.pick .on .face{animation:wiggle .5s var(--spring)}.pick .on{scale:1.06}.opts .on{scale:1.025}@keyframes wiggle{25%{rotate:-14deg}60%{rotate:10deg}}
+.waiting .face{transition:opacity .3s,filter .3s,scale .5s var(--spring)}.waiting .face.off{scale:.82}.waiting .face.off:nth-child(odd){animation:breathe 1.6s ease-in-out infinite alternate}.waiting .face.off:nth-child(even){animation:breathe 1.6s .5s ease-in-out infinite alternate}@keyframes breathe{to{translate:0 -5px}}
+.face.off{animation:none}
+
+/* roleta */
+.roul{animation:none!important}.roul .face{box-shadow:0 0 0 0 var(--pc)}.roul.spin .face{animation:flip .13s linear}.roul.hit .face{animation:slam2 .75s var(--spring),ring .8s .1s var(--out)}
+@keyframes flip{from{translate:46px 0;scale:.7;opacity:.3}}@keyframes slam2{from{scale:2.1;rotate:-20deg}}@keyframes ring{from{box-shadow:0 0 0 0 var(--pc)}to{box-shadow:0 0 0 70px #0000}}
+.after{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%}.after.wait{min-height:240px;opacity:.5}
+.bars{display:grid;gap:8px;width:100%}.bars div{display:grid;grid-template-columns:44px 1fr 4.2rem;align-items:center;gap:10px}.bars i{height:26px;border-radius:0 13px 13px 0;background:var(--pc);border:3px solid var(--ink);width:max(16px,calc(var(--k)*100%));transform-origin:left;animation:grow .9s var(--spring) backwards}.bars b{font:400 1.5rem var(--disp);text-align:left}@keyframes grow{from{scale:0 1}}
+.bump{animation:bump .4s var(--spring)!important}@keyframes bump{from{scale:1.45;rotate:-6deg}}
+.big{transform-origin:center}
+
+/* placar e final */
+.ship{transition:bottom 1.7s var(--spring) .1s}.ship .face{animation:thrust .28s ease-in-out infinite alternate}@keyframes thrust{to{translate:0 -3px}}.ship i{animation:burn .16s steps(2) infinite}@keyframes burn{to{opacity:.55;scale:1.7 1}}.ship em{animation:rise .6s 1.1s var(--spring) backwards}
+.hold .count{animation:tickdown 1s var(--out) both!important}@keyframes tickdown{0%{scale:2.4;opacity:0}22%{scale:.94;opacity:1}34%{scale:1}85%{scale:1;opacity:1}to{scale:.72;opacity:.25}}
+.grip{transition:scale .4s var(--spring),background-color .2s}.grip.on{transform:none;scale:.9;animation:tremble .09s linear infinite alternate!important}@keyframes tremble{from{translate:-2px 1px}to{translate:2px -1px}}.grip:not(.on){animation:beat 1.1s ease-in-out infinite!important}@keyframes beat{30%{scale:1.05;box-shadow:0 0 0 0 #ffc21a88}to{box-shadow:0 0 0 44px #ffc21a00}}
+.awards>.face{animation:slam2 1s .2s var(--spring) backwards!important}
+.shake .face{animation:blast .7s var(--out)}@keyframes blast{0%{scale:3;opacity:0;rotate:30deg}25%{scale:.8;opacity:1;rotate:-12deg}45%{translate:-14px 6px;rotate:8deg}65%{translate:10px -5px;rotate:-4deg}}
+.hot{transition:opacity .15s}.held .face{animation:flyin .45s var(--spring)}.held .small{animation:flyin2 .5s var(--spring)}@keyframes flyin{from{scale:.75}}@keyframes flyin2{from{translate:-120px -160px;rotate:-200deg;scale:.4}}.hot .bomb{filter:none}
+.scale .truth{animation:drop .7s 1.3s var(--spring) backwards}@keyframes drop{from{opacity:0;translate:0 -80px}}.scale>span{animation:popin .5s 1.7s var(--spring) backwards}
+.fuse.hot i{animation:tremble .09s linear infinite alternate}.toast{animation:toast .5s var(--spring)}@keyframes toast{from{translate:0 80px}}.pop{animation:pops .35s var(--spring);transform-origin:top right}@keyframes pops{from{opacity:0;scale:.6}}
+.card{transition:scale .4s var(--spring),background-color .15s}.card.open{scale:1.05}
+
+/* microfone e câmera */
+.hen{padding-inline:max(12px,calc(50vw - 270px));gap:8px}.hen canvas{width:min(100%,calc((100dvh - 210px)*.842));border:4px solid var(--ink);background:#8fd9f1;touch-action:none}.hud{display:flex;align-items:center;gap:14px;width:100%}.hud b{font:400 2.4rem/1 var(--disp);min-width:3.6em;text-align:left}.vu{flex:1;height:20px;border:3px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--cream)}.vu i{display:block;height:100%;background:var(--red);transform-origin:left}
+.singer{position:relative;display:grid;place-items:center}.singer .face{z-index:1;animation:thrust .13s ease-in-out infinite alternate}.singer i{position:absolute;inset:0;border-radius:50%;border:6px solid var(--ink);animation:wave 1.5s linear infinite}.singer i:nth-child(3){animation-delay:.5s}.singer i:nth-child(4){animation-delay:1s}@keyframes wave{to{scale:1.9;opacity:0}}
+.lens{position:relative;width:min(100%,46dvh);aspect-ratio:1;border-radius:50%;overflow:hidden;border:8px solid var(--ink);background:var(--ink)}.lens video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}.lens>svg{position:absolute;inset:0;rotate:-90deg}.lens circle{fill:none;stroke:var(--gold);stroke-width:5;stroke-dasharray:1}.lens.flash:after{content:'';position:absolute;inset:0;background:#fff;animation:out .6s forwards}@keyframes out{to{opacity:0}}
+.polaroid{background:#fffaf0;color:var(--ink);padding:9px 9px 8px;box-shadow:0 5px 0 #0a1c2e33;display:flex;flex-direction:column;align-items:center;gap:4px;transform:rotate(var(--rot,-3deg))}.polaroid img,.blank{width:100%;aspect-ratio:1;display:block;background:var(--ink)}.polaroid b{font:400 1.2rem var(--disp)}div.polaroid{width:min(76%,38dvh)}div.polaroid img{animation:develop 1.6s backwards}@keyframes develop{from{filter:brightness(.1)}}
+.wall{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%}.wall .polaroid{width:calc(50% - 6px);max-width:210px;animation:deal .6s var(--spring) backwards;animation-delay:calc(var(--i)*110ms + 150ms)}.wall.n5 .polaroid{width:calc(33.3% - 9px)}@keyframes deal{from{opacity:0;translate:0 -60vh;rotate:50deg}}.wall .on{scale:1.08;box-shadow:0 0 0 5px var(--red);z-index:2}.wall .win{scale:1.08;box-shadow:0 0 0 6px var(--gold);z-index:2}.wall .lose{opacity:.6}.wall .votes{margin:0;flex-wrap:wrap;justify-content:center}.wall .votes .face{width:24px!important;height:24px!important;border-width:2px}
+.mourn{position:relative;transition:translate .8s var(--out),opacity .6s}.mourn.dead{translate:0 8px;opacity:.75}.mourn.dead .face{filter:grayscale(1)}.mourn.dead:after{content:'HAHA';position:absolute;left:50%;top:26%;translate:-50%;font:400 1.05rem/1 var(--disp);color:var(--cream);background:var(--red);padding:4px 6px;rotate:-14deg;animation:slam2 .5s var(--spring)}
+.mouth{display:flex;align-items:center;gap:14px;width:100%}.lens.small{width:112px;border-width:5px;flex:none;right:auto;bottom:auto}.lens.warn{border-color:var(--red);animation:tremble .08s linear infinite alternate}.meter{flex:1;text-align:left}.meter span{display:block;height:24px;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--cream)}.meter i{display:block;height:100%;background:var(--red);transform-origin:left;transition:transform .12s}.wake blockquote{background:var(--ink);color:var(--cream)}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}

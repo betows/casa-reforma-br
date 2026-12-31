@@ -64,5 +64,5 @@ export function useRoom(code: string, sess: { pid: Pid; token: string } | null, 
       setErr(e.message); setTimeout(() => setErr(''), 3500); return false
     }
   }
-  return { view, photos, offline, err, send: ((m: any) => call({ op: 'act', m })) as Send, photo: (data: string) => call({ op: 'photo', data }) }
+  return { view, photos, offline, err, send: ((m: any) => call({ op: 'act', m })) as Send, photo: (data: string) => call({ op: 'photo', data }), snap: (data: string, at: number) => call({ op: 'snap', data, at }) }
 }
