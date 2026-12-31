@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { db } from './_db.js'
 import { GameError, act, newState, snapped, tick, view, type State } from '../shared/engine.js'
+import { nextBot, runBots } from '../shared/bots.js'
 import { PIDS, type Pid } from '../shared/content.js'
 
 const ALIVE = 20_000
@@ -15,6 +16,8 @@ async function active(c: { query: PoolClient['query'] }, code: string, now: numb
 const who = (s: State, token: unknown): Pid | null =>
   typeof token === 'string' && token ? PIDS.find(p => s.players[p]?.token === token) ?? null : null
 
+const soonest = (a: number | null, b: number | null) => a === null ? b : b === null ? a : Math.min(a, b)
+
 /** Trava a sala, aplica a mudança e grava se algo mudou. */
 async function change(code: string, now: number, fn: (s: State, a: Set<string>, c: PoolClient) => unknown) {
   const c = await db().connect()
@@ -24,12 +27,14 @@ async function change(code: string, now: number, fn: (s: State, a: Set<string>, 
     if (!r.rowCount) throw new GameError('Sala não encontrada.')
     const s: State = r.rows[0].state, before = JSON.stringify(s)
     const a = await active(c, code, now)
+    s.bots?.forEach(p => a.add(p))
     const late = tick(s, a, now)
     await fn(s, a, c)
+    if (s.bots?.length) runBots(s, a, now)
     let v: number = r.rows[0].version
     if (late || JSON.stringify(s) !== before) {
       v++
-      await c.query('update rooms set state=$2, version=$3, next_at=$4 where code=$1', [code, JSON.stringify(s), v, s.ph.end])
+      await c.query('update rooms set state=$2, version=$3, next_at=$4 where code=$1', [code, JSON.stringify(s), v, soonest(s.ph.end, nextBot(s))])
     }
     await c.query('commit')
     return { s, v }
@@ -41,7 +46,7 @@ async function handle(b: any) {
   if (b.op === 'create') {
     for (let i = 0; i < 8; i++) {
       const code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join('')
-      const r = await db().query('insert into rooms(code,state) values($1,$2) on conflict do nothing', [code, JSON.stringify(newState(code, now))])
+      const r = await db().query('insert into rooms(code,state) values($1,$2) on conflict do nothing', [code, JSON.stringify({ ...newState(code, now), ...(b.test ? { test: true } : {}) })])
       if (r.rowCount) return { code }
     }
     throw new GameError('Não consegui abrir uma sala. Tente de novo.')
@@ -54,8 +59,12 @@ async function handle(b: any) {
     const pid: Pid = b.pid, token = randomBytes(18).toString('base64url')
     const { s, v } = await change(code, now, async (s, _a, c) => {
       const old = s.players[pid]
-      if (old && !b.force) throw new GameError('taken')
+      if (old && !b.force && !s.bots?.includes(pid)) throw new GameError('taken')
       s.players[pid] = { token, score: old?.score ?? 0, photoV: old?.photoV ?? 0 }
+      if (s.test) { // sala de teste: robôs ocupam as vagas livres
+        s.bots = PIDS.filter(p => p !== pid && (!s.players[p] || s.bots?.includes(p)))
+        for (const p of s.bots) s.players[p] ??= { token: randomBytes(18).toString('base64url'), score: 0, photoV: 0 }
+      }
       await c.query('insert into seen values($1,$2,$3) on conflict(code,pid) do update set at=$3', [code, pid, now])
     })
     return { token, ...out(s, v, pid) }
@@ -75,7 +84,7 @@ async function handle(b: any) {
     return b.token && !p ? { ...out(s, v, null), kicked: true } : out(s, v, p)
   }
   if (b.op === 'photos') {
-    const r = await db().query("select pid, data from photos where code=$1 and pid like $2", [code, b.face ? 'x:%' : '%'])
+    const r = await db().query("select pid, data from photos where code=$1 and pid like $2", [code, b.face ? `x:${String(b.face).replace(/[^0-9.]/g, '')}%` : '%'])
     return { photos: Object.fromEntries(r.rows.filter((x: any) => b.face || !x.pid.startsWith('x:')).map((x: any) => [x.pid.replace('x:', ''), x.data])) }
   }
   const { s, v } = await change(code, now, async (s, a, c) => {
@@ -84,9 +93,9 @@ async function handle(b: any) {
     a.add(p)
     if (b.op === 'photo' || b.op === 'snap') {
       if (typeof b.data !== 'string' || b.data.length > 90_000 || !/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(b.data)) throw new GameError('Foto inválida.')
-      await c.query('insert into photos values($1,$2,$3) on conflict(code,pid) do update set data=$3', [code, b.op === 'snap' ? 'x:' + p : p, b.data])
-      if (b.op === 'snap') snapped(s, a, p, b.at, now)
-      else s.players[p]!.photoV = now
+      const pid = b.op === 'snap' ? `x:${snapped(s, a, p, b.at, now)}:${p}` : p
+      await c.query('insert into photos values($1,$2,$3) on conflict(code,pid) do update set data=$3', [code, pid, b.data])
+      if (b.op === 'photo') s.players[p]!.photoV = now
     } else if (b.op === 'act') act(s, a, p, b.m ?? {}, now)
     else throw new GameError('Operação desconhecida.')
   })

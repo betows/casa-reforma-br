@@ -18,8 +18,26 @@ export type State = {
   g: { gain: Record<string, number>; r: number; rounds: any[] }
   stats: Record<string, Record<string, number>>
   used: { bombs: number[]; pairs: number[]; charges: number[] }
+  log?: Moment[]
+  bots?: Pid[]
+  test?: boolean
+  night?: number
 }
 type Active = Set<string>
+/** Um momento da noite, guardado para a retrospectiva. */
+export type Moment =
+  | { t: 'voz'; q: string; text: string; who: string; fooled: number }
+  | { t: 'boom'; who: string; cat: string; hops: number }
+  | { t: 'taca'; who: string; v: number }
+  | { t: 'sopro'; who: string; v: number }
+  | { t: 'galinha'; who: string; v: number }
+  | { t: 'meia'; who: string; v: number; target: number }
+  | { t: 'riso'; who: string; v: number; all: boolean }
+  | { t: 'arte'; who: string; cap: string; strokes: Stroke[]; ok: number }
+  | { t: 'careta'; face: string; key: string; who: string[]; best: string[] }
+  | { t: 'penetra'; who: string; word: string; odd: string; caught: boolean }
+  | { t: 'juri'; who: string; charge: string; words: string[]; cond: boolean; guilty: number; free: number }
+  | { t: 'placar'; game: GameId; scores: Record<string, number> }
 
 export class GameError extends Error {}
 const rnd = (n: number) => Math.floor(Math.random() * n)
@@ -47,6 +65,9 @@ const add = (s: State, p: string, n: number) => {
   if (!pl) return
   n = Math.round(n); pl.score += n; s.g.gain[p] = (s.g.gain[p] ?? 0) + n
 }
+const note = (s: State, m: Moment) => { (s.log ??= []).push(m) }
+const faceKey = (s: State) => `${s.night ?? 0}.${s.i}.${s.g.r}`
+const ends = (o: Record<string, number>) => Object.entries(o).sort((a, b) => a[1] - b[1])
 const stat = (s: State, p: string, key: string, n = 1) => { (s.stats[p] ??= {})[key] = (s.stats[p][key] ?? 0) + n }
 const draw = (used: number[], size: number) => {
   let free = Array.from({ length: size }, (_, i) => i).filter(i => !used.includes(i))
@@ -67,6 +88,7 @@ export function start(s: State, now: number, lineup: GameId[]) {
   if (joined(s).length < 3) throw new GameError('Precisa de pelo menos 3 pessoas na sala.')
   s.lineup = lineup.filter((g, i) => g in GAMES && lineup.indexOf(g) === i)
   if (!s.lineup.length) throw new GameError('Escolha pelo menos um jogo.')
+  s.log = []; s.night = now
   s.i = -1; s.conf = {}; s.stats = {}; s.target = {}
   for (const p of joined(s)) s.players[p]!.score = 0
   s.qs = shuffle(QUESTIONS).slice(0, 3)
@@ -76,6 +98,7 @@ export function start(s: State, now: number, lineup: GameId[]) {
 }
 
 function nextGame(s: State, now: number) {
+  if (s.i >= 0 && s.i < s.lineup.length) note(s, { t: 'placar', game: s.lineup[s.i], scores: Object.fromEntries(joined(s).map(p => [p, s.players[p]!.score])) })
   s.i++
   s.g = { gain: {}, r: 0, rounds: [] }
   if (s.i >= s.lineup.length) return go(s, now, 'hold', 90, { breaks: 0 })
@@ -172,17 +195,20 @@ function resolve(s: State, a: Active, now: number) {
     case 'taca.play': {
       const best = Math.max(0, ...Object.values(inn) as number[])
       for (const [p, v] of Object.entries(inn)) { add(s, p, v * 1.5 + (v === best && v > 0 ? 50 : 0)); stat(s, p, 'spill', 100 - v) }
+      if (ends(inn)[0]) note(s, { t: 'taca', who: ends(inn)[0][0], v: ends(inn)[0][1] })
       return go(s, now, 'taca.show', 14, { res: inn })
     }
     case 'sopro.play': {
       const best = Math.max(0, ...Object.values(inn) as number[])
       for (const [p, v] of Object.entries(inn)) { add(s, p, best ? v / best * 120 + (v === best ? 40 : 0) : 0); stat(s, p, 'blow', v) }
+      if (best) note(s, { t: 'sopro', who: ends(inn).at(-1)![0], v: best })
       return go(s, now, 'sopro.show', 14, { res: inn })
     }
     case 'galinha.play': {
       const m = inn[r.who] ?? 0; r.m = m
       add(s, r.who, m / 2); stat(s, r.who, 'sing', m)
       if (m < 300) for (const p of d.sab) add(s, p, 25)
+      note(s, { t: 'galinha', who: r.who, v: m })
       return go(s, now, 'galinha.show', 9, { m, sab: d.sab, best: g.rounds.filter((x: any) => x.m !== undefined).sort((x: any, y: any) => y.m - x.m)[0].who })
     }
     case 'careta.snap': {
@@ -192,11 +218,13 @@ function resolve(s: State, a: Active, now: number) {
     case 'careta.vote': {
       const n = tally(inn)
       for (const p of Object.keys(n)) { add(s, p, n[p] * 70); stat(s, p, 'face', n[p]) }
+      note(s, { t: 'careta', face: r.face, key: faceKey(s), who: d.who, best: top(n) })
       return go(s, now, 'careta.show', 14, { who: d.who, votes: inn, best: top(n) })
     }
     case 'seria.play': {
       const full = d.until - d.start
       for (const [p, v] of Object.entries(inn)) { add(s, p, v / full * 100 + (v >= full ? 60 : 0)); stat(s, p, 'poker', v); if (v < full) stat(s, p, 'laugh', full - v) }
+      if (ends(inn)[0]) note(s, { t: 'riso', who: ends(inn)[0][0], v: ends(inn)[0][1], all: ends(inn)[0][1] >= full })
       return go(s, now, 'seria.show', 14, { res: inn, full })
     }
     case 'voz.guess': {
@@ -206,11 +234,13 @@ function resolve(s: State, a: Active, now: number) {
         if (v === r.author) { add(s, p, 100); stat(s, p, 'hits') } else { fooled++; stat(s, r.author, 'fooled') }
       }
       add(s, r.author, fooled * 60)
+      note(s, { t: 'voz', q: r.q, text: r.text, who: r.author, fooled })
       return go(s, now, 'voz.show', 14, { votes: inn, author: r.author, fooled })
     }
     case 'pavio.play': {
       stat(s, d.holder, 'boom')
       for (const p of here(s, a)) if (p !== d.holder) add(s, p, 60)
+      note(s, { t: 'boom', who: d.holder, cat: r.cat, hops: d.hops })
       return go(s, now, 'pavio.show', 12, { holder: d.holder, hops: d.hops })
     }
     case 'regua.guess': {
@@ -229,6 +259,8 @@ function resolve(s: State, a: Active, now: number) {
       const best = Math.min(...Object.values(err).map(Math.abs))
       for (const p of joined(s)) stat(s, p, 'clock', p in err ? Math.min(5000, Math.abs(err[p])) : 5000)
       for (const [p, v] of Object.entries(err)) add(s, p, Math.max(0, 100 - Math.abs(v) / 25) + (Math.abs(v) === best ? 50 : 0))
+      const far = Object.entries(err).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]
+      if (far) note(s, { t: 'meia', who: far[0], v: far[1], target: r.target })
       return go(s, now, 'meia.show', 13, { err })
     }
     case 'retrato.draw': {
@@ -250,6 +282,7 @@ function resolve(s: State, a: Active, now: number) {
       let ok = 0
       for (const [p, v] of Object.entries(inn)) if (p !== r.artist && v === r.right) { ok++; add(s, p, 100); stat(s, p, 'hits') }
       add(s, r.artist, ok * 50); stat(s, r.artist, 'art', ok)
+      note(s, { t: 'arte', who: r.artist, cap: r.options[r.right], strokes: r.strokes, ok })
       return go(s, now, 'retrato.show', 12, { votes: inn, right: r.right })
     }
     case 'penetra.talk': return go(s, now, 'penetra.vote', 40)
@@ -257,6 +290,7 @@ function resolve(s: State, a: Active, now: number) {
       const n = tally(inn), t = top(n), caught = t.length === 1 && t[0] === r.penetra
       for (const [p, v] of Object.entries(inn)) if (p !== r.penetra && v === r.penetra) { add(s, p, 100); stat(s, p, 'hits') }
       if (!caught) { add(s, r.penetra, 200); stat(s, r.penetra, 'escaped') }
+      note(s, { t: 'penetra', who: r.penetra, word: r.word, odd: r.odd, caught })
       return go(s, now, 'penetra.show', 16, { votes: inn, caught, penetra: r.penetra, word: r.word, odd: r.odd })
     }
     case 'tribunal.vote': {
@@ -270,6 +304,7 @@ function resolve(s: State, a: Active, now: number) {
       const cond = guilty > free
       if (cond) stat(s, d.accused, 'guilty'); else add(s, d.accused, 200)
       if (guilty !== free) for (const [p, v] of vs) if (v === cond) add(s, p, 50)
+      note(s, { t: 'juri', who: d.accused, charge: r.charge, words: r.words, cond, guilty, free })
       return go(s, now, 'tribunal.show', 12, { accused: d.accused, guilty, free, cond })
     }
     case 'sopro.show': case 'galinha.show': case 'careta.show': case 'seria.show':
@@ -361,7 +396,6 @@ export function act(s: State, a: Active, p: Pid, m: any, now: number) {
   if (m.type === 'start') { if (s.ph.k !== 'lobby') return; return start(s, now, Array.isArray(m.lineup) ? m.lineup : FULL) }
   if (m.at !== s.ph.at) return // ação de uma etapa que já passou
   const k = s.ph.k
-  if (m.type === 'again') { if (k === 'awards') { go(s, now, 'lobby', null); s.i = -1 } return }
   if (m.type === 'skip') { if (k !== 'lobby' && k !== 'awards') resolve(s, a, now); return }
   if (m.type === 'skipGame') { if (s.i >= 0 && s.i < s.lineup.length) nextGame(s, now); return }
   if (m.type === 'pass') {
@@ -388,9 +422,11 @@ export function act(s: State, a: Active, p: Pid, m: any, now: number) {
 
 /** A foto da careta já foi guardada pelo servidor: registra a participação. */
 export function snapped(s: State, a: Active, p: Pid, at: number, now: number) {
+  const key = faceKey(s)
   if (s.ph.k !== 'careta.snap' || s.ph.at !== at) throw new GameError('O tempo dessa foto acabou.')
   s.ph.in[p] = true
   if (complete(s, a)) resolve(s, a, now)
+  return key
 }
 
 /** O que cada celular pode ver. Tudo que é segredo fica no servidor. */
@@ -412,21 +448,21 @@ export function view(s: State, p: Pid | null) {
     case 'penetra.talk': x = { word: p && r.order.includes(p) ? (p === r.penetra ? r.odd : r.word) : null, order: r.order }; break
     case 'penetra.show': case 'taca.show': case 'sopro.play': case 'sopro.show': case 'seria.show': x = d; break
     case 'galinha.play': case 'galinha.show': x = { ...d, who: r.who }; break
-    case 'careta.snap': case 'careta.vote': case 'careta.show': x = { ...d, face: r.face }; break
+    case 'careta.snap': case 'careta.vote': case 'careta.show': x = { ...d, face: r.face, key: faceKey(s) }; break
     case 'seria.play': x = { ...d, lines: r.lines }; break
     case 'tribunal.vote': x = { charge: r.charge }; break
     case 'tribunal.def': case 'tribunal.verdict': case 'tribunal.show': x = { ...d, charge: r.charge, words: r.words }; break
     case 'hold': case 'count': x = { ...d, on: s.ph.in }; break
     case 'awards': x = {
-      titles: d.titles,
+      titles: d.titles, log: s.log ?? [],
       wishes: joined(s).filter(q => s.conf[q]?.wish && s.target[q]).map(q => ({ from: q, to: s.target[q], text: s.conf[q]!.wish })),
     }; break
   }
   return {
     code: s.code, me: p, k, at, end: k === 'pavio.play' ? null : d.until ?? s.ph.end,
-    game: s.i >= 0 && s.i < s.lineup.length ? s.lineup[s.i] : null, step: s.i + 1, total: s.lineup.length, cam: s.lineup.includes('seria'),
+    game: s.i >= 0 && s.i < s.lineup.length ? s.lineup[s.i] : null, step: s.i + 1, total: s.lineup.length, cam: s.lineup.includes('seria'), test: !!s.test,
     r: s.g.r + 1, rs: s.g.rounds.length, d: x, mine: s.ph.in[me], isIn: me in s.ph.in,
-    players: joined(s).map(q => ({ id: q, score: s.players[q]!.score, photoV: s.players[q]!.photoV, done: q in s.ph.in })),
+    players: joined(s).map(q => ({ id: q, score: s.players[q]!.score, photoV: s.players[q]!.photoV, done: q in s.ph.in, bot: !!s.bots?.includes(q) })),
   }
 }
 export type View = ReturnType<typeof view>

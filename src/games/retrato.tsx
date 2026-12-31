@@ -36,7 +36,7 @@ export function Retrato() {
     <div class="inks">{INKS.map((k, i) => <button aria-label={NAMES[i]} class={c === i ? 'on' : ''} style={{ background: k }} onClick={() => setC(i)}>{i === 6 ? '⌫' : ''}</button>)}</div>
     <div class="tools"><button class="link" onClick={() => setW(w === 7 ? 18 : 7)}>{w === 7 ? 'Traço fino' : 'Traço grosso'}</button><button class="link" onClick={() => { ss.current.pop(); paint(ref.current!, ss.current); sfx.tap() }}>Desfazer</button><Btn onClick={send} disabled={!ss.current.length}>Pronto</Btn></div></Screen>
 }
-function Work({ s }: { s: Stroke[] }) {
+export function Work({ s }: { s: Stroke[] }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => { let n = 0, r = 0; const tot = s.reduce((a, x) => a + x.p.length / 2, 0), step = Math.max(2, tot / 110); const f = () => { n += step; if (!paint(ref.current!, s, n)) r = requestAnimationFrame(f) }; f(); return () => cancelAnimationFrame(r) }, [])
   return <div class="frame"><canvas ref={ref} width={800} height={800} /></div>

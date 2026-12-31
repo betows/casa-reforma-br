@@ -4,7 +4,7 @@ import { Num, Roulette } from '../anim'
 import { camStream, loadFace, smile } from '../media'
 import { api, now } from '../net'
 import { buzz, sfx } from '../sound'
-import { Btn, Face, Ready, Round, Screen, Votes, Waiting, colorOf, printSelfie, useGame, useNow } from '../ui'
+import { Btn, Emblem, Face, Ready, Round, Screen, Votes, Waiting, colorOf, printSelfie, useGame, useNow } from '../ui'
 
 function useVideo(on: boolean) {
   const ref = useRef<HTMLVideoElement>(null)
@@ -33,9 +33,9 @@ export function Careta() {
 }
 export function CaretaVote({ show }: { show?: boolean }) {
   const { d, me, view, submit } = useGame(), [ph, setPh] = useState<Record<string, string>>({})
-  useEffect(() => { let on = true; api({ op: 'photos', code: view.code, face: true }).then(r => { if (on) setPh(r.photos) }).catch(() => {}); return () => { on = false } }, [])
+  useEffect(() => { let on = true; api({ op: 'photos', code: view.code, face: d.key + ':' }).then(r => { if (on) setPh(Object.fromEntries(Object.entries(r.photos).map(([k, v]) => [k.split(':')[1], v as string]))) }).catch(() => {}); return () => { on = false } }, [])
   const best = d.best?.[0]
-  const wall = <div class={'wall n' + d.who.length}>{d.who.map((p: string, i: number) => <button class={'polaroid ' + (show ? d.best.includes(p) ? 'win' : 'lose' : view.mine === p ? 'on' : '')} style={{ '--i': i, '--rot': [-3, 2.4, -1.6, 3.2, -2.2][i] + 'deg' } as any} disabled={show || p === me || !me} aria-label={'Votar em ' + nameOf(p)} onClick={() => submit(p)}>{ph[p] ? <img src={ph[p]} alt={'Careta de ' + nameOf(p)} /> : <span class="blank" />}<b>{nameOf(p)}</b>{show && <Votes votes={d.votes} k={p} />}</button>)}</div>
+  const wall = <div class={'wall n' + d.who.length}>{d.who.map((p: string, i: number) => <button class={'polaroid ' + (show ? d.best.includes(p) ? 'win' : 'lose' : view.mine === p ? 'on' : '')} style={{ '--i': i, '--rot': [-3, 2.4, -1.6, 3.2, -2.2][i] + 'deg' } as any} disabled={show || p === me || !me} aria-label={'Votar em ' + nameOf(p)} onClick={() => submit(p)}>{ph[p] ? <img src={ph[p]} alt={'Careta de ' + nameOf(p)} /> : <span class="blank"><Emblem p={p as any} /></span>}<b>{nameOf(p)}</b>{show && <Votes votes={d.votes} k={p} />}</button>)}</div>
   return <Screen theme="menta"><Round /><p class="lead">Quem melhor fez a cara de quem</p><h1 class="q">{d.face}</h1>
     {show ? best ? <div class="mid"><Roulette to={best} size={90}><h2>{d.best.map(nameOf).join(' e ')} {d.best.length > 1 ? 'precisam' : 'precisa'} de ajuda</h2>{wall}<Ready /></Roulette></div> : <div class="mid">{wall}<Ready /></div> : <>{wall}<Waiting text="Vote na cara mais convincente" /></>}</Screen>
 }

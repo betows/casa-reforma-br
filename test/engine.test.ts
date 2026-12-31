@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { act, newState, snapped, tick, view, type State } from '../shared/engine.ts'
+import { nextBot, runBots } from '../shared/bots.ts'
 import { FULL, PIDS, type Pid } from '../shared/content.ts'
 
 const val = (s: State, p: Pid): any => {
@@ -39,7 +40,7 @@ for (const n of [3, 4, 5]) for (const mode of ['todos respondem', 'ninguém resp
         if (k === 'pavio.play') assert.equal(v.end, null)
         if (k === 'retrato.guess') assert.equal((v.d as any).right, undefined)
       }
-      view(s, null)
+      if (k !== 'awards') assert.equal((view(s, null).d as any).log, undefined)
       if (k !== 'penetra.vote') assert.ok(Object.keys(view(s, 'roberto').d).length, k + ' sem dados')
       if (mode === 'todos respondem') for (const p of PIDS.slice(0, n)) {
         if (k === 'careta.snap') { if (s.ph.at === at) snapped(s, a, p, at, now); continue }
@@ -48,6 +49,9 @@ for (const n of [3, 4, 5]) for (const mode of ['todos respondem', 'ninguém resp
       if (s.ph.at === at) { now = s.ph.end!; tick(s, a, now) }
     }
     assert.equal(s.ph.k, 'awards')
+    const log = (view(s, null).d as any).log
+    assert.equal(log.filter((m: any) => m.t === 'placar').length, FULL.length)
+    if (mode === 'todos respondem') for (const t of ['voz', 'boom', 'taca', 'sopro', 'galinha', 'meia', 'riso', 'arte', 'careta', 'penetra', 'juri']) assert.ok(log.some((m: any) => m.t === t), t)
     for (const g of FULL) if (mode === 'todos respondem') assert.ok([...seen].some(x => x.startsWith(g + '.')), g)
     assert.equal(Object.keys(s.ph.d.titles).length, n)
     for (const p of Object.values(s.players)) assert.ok(Number.isInteger(p!.score))
@@ -69,4 +73,19 @@ test('contagem volta se alguém soltar', () => {
   assert.equal(s.ph.k, 'count')
   act(s, a, 'jesus', { type: 'hold', on: false, at: s.ph.at }, 7)
   assert.equal(s.ph.k, 'hold'); assert.equal(s.ph.d.broke, 'jesus')
+})
+
+test('sala de teste: robôs jogam a noite inteira com uma pessoa parada', () => {
+  for (let run = 0; run < 20; run++) {
+    const { s, a } = setup(5); s.bots = PIDS.filter(p => p !== 'roberto'); let now = 1000; const acted = new Set<string>()
+    act(s, a, 'roberto', { type: 'start', lineup: FULL }, now)
+    for (let i = 0; i < 4000 && s.ph.k !== 'awards'; i++) {
+      const b = nextBot(s); assert.ok(b === null || Number.isInteger(b)); now = Math.max(now + 1, Math.min(s.ph.end!, b ?? Infinity))
+      if (now >= s.ph.end!) tick(s, a, now)
+      const k = s.ph.k; runBots(s, a, now); if (Object.keys(s.ph.in).length > 1) acted.add(k)
+    }
+    assert.equal(s.ph.k, 'awards')
+    for (const k of ['taca.play', 'voz.guess', 'careta.vote', 'penetra.vote', 'tribunal.verdict', 'retrato.guess', 'meia.play', 'sopro.play']) assert.ok(acted.has(k), k)
+    assert.ok(s.log!.some(m => m.t === 'boom' && m.hops > 0)); assert.ok(s.log!.some(m => m.t === 'arte'))
+  }
 })

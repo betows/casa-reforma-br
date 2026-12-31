@@ -23,6 +23,10 @@ Som e vídeo são processados no próprio celular. Só a selfie e as fotos da Im
 
 No fim, todo mundo segura o pavio junto para o ano virar, e as profecias são abertas.
 
+Depois vêm a cerimônia do prêmio (valor em `PRIZE`, no `shared/content.ts`) e a retrospectiva em stories, que ficam salvas no link da sala.
+
+Para testar sozinho, abra `/?teste=1`: robôs ocupam as outras vagas (`shared/bots.ts`).
+
 ## Mudar os textos
 
 Perguntas, acusações, temas da bomba e desenhos ficam em `shared/content.ts`. É só acrescentar linhas às listas. `{n}` vira o nome de alguém.

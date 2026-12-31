@@ -3,7 +3,7 @@ import { PEOPLE, type Pid } from '../shared/content'
 type P = { x: number; y: number; vx: number; vy: number; g: number; drag: number; life: number; max: number; c: string; s: number; tw?: boolean }
 type R = { x: number; y: number; vy: number; ty: number; pid: Pid; k: number }
 let cv: HTMLCanvasElement, cx: CanvasRenderingContext2D, W = 0, H = 0, D = 1, run = false
-type C = { x: number; y: number; vx: number; vy: number; r: number; vr: number; w: number; h: number; c: string; l: number; p: number }
+type C = { x: number; y: number; vx: number; vy: number; r: number; vr: number; w: number; h: number; c: string; l: number; p: number; n?: boolean }
 let ps: P[] = [], rs: R[] = [], cs: C[] = [], last = 0
 const color = (p: Pid) => PEOPLE.find(x => x.id === p)!.color
 const TAU = Math.PI * 2, R = Math.random
@@ -57,6 +57,11 @@ export function confetti(x: number, y: number, c: string, n = 70) {
   for (let i = 0; i < (reduced ? 12 : n); i++) { const a = -Math.PI / 2 + (R() - .5) * 2.6, v = 260 + R() * 620; cs.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: R() * TAU, vr: (R() - .5) * 14, w: 7 + R() * 7, h: 11 + R() * 9, c: inks[i % 6], l: 2.6 + R(), p: R() * TAU }) }
   wake()
 }
+/** Chuva de notas de cem. */
+export function money(n = 46) {
+  for (let i = 0; i < (reduced ? 10 : n); i++) cs.push({ x: R() * W, y: -30 - R() * H * 1.1, vx: (R() - .5) * 60, vy: 120, r: R() * TAU, vr: (R() - .5) * 3, w: 66, h: 31, c: '#7cc6dd', l: 9, p: R() * TAU, n: true })
+  wake()
+}
 function wake() { if (!run) { run = true; last = performance.now(); requestAnimationFrame(loop) } }
 let onBoom: () => void = () => {}
 export const setBoom = (f: () => void) => { onBoom = f }
@@ -84,9 +89,11 @@ function loop(t: number) {
   if (cs.length) {
     cx.clearRect(0, 0, W, H) // papel não deixa rastro
     cs = cs.filter(k => {
-      const d = Math.exp(-2.1 * dt); k.vx = k.vx * d + Math.sin(k.p + k.l * 5) * 60 * dt; k.vy = k.vy * d + 420 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.r += k.vr * dt; k.l -= dt
+      const d = Math.exp(-(k.n ? 1.9 : 2.1) * dt); k.vx = k.vx * d + Math.sin(k.p + k.l * 5) * 60 * dt; k.vy = k.vy * d + 420 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.r += k.vr * dt; k.l -= dt
       if (k.l <= 0 || k.y > H + 30) return false
-      cx.save(); cx.translate(k.x, k.y); cx.rotate(k.r); cx.scale(1, Math.cos(k.p + k.l * 9)); cx.globalAlpha = Math.min(1, k.l * 2); cx.fillStyle = k.c; cx.fillRect(-k.w / 2, -k.h / 2, k.w, k.h); cx.restore(); return true
+      cx.save(); cx.translate(k.x, k.y); cx.rotate(k.r); cx.scale(1, Math.cos(k.p + k.l * 9)); cx.globalAlpha = Math.min(1, k.l * 2); cx.fillStyle = k.c; cx.fillRect(-k.w / 2, -k.h / 2, k.w, k.h)
+      if (k.n) { cx.strokeStyle = '#0a1c2e'; cx.lineWidth = 2; cx.strokeRect(-k.w / 2 + 3, -k.h / 2 + 3, k.w - 6, k.h - 6); cx.fillStyle = '#0a1c2e'; cx.font = '20px Shrikhand'; cx.textAlign = 'center'; cx.fillText('100', 0, 7) }
+      cx.restore(); return true
     })
   }
   if (ps.length || rs.length || cs.length) return requestAnimationFrame(loop)

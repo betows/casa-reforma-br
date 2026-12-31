@@ -139,3 +139,6 @@ export const LINES = [
   'Passei hidratante. Era maionese.', 'A cegonha me trouxe e pediu reembolso.', 'O gato assinou o contrato.', 'Eu vi o Papai Noel no motel.',
   'Meu ovo esquerdo se chama Cláudio.', 'A geladeira me chamou de delícia.', 'Silêncio. O queijo está ouvindo.', 'Com licença, isso é um mamilo ou uma pizza?',
 ]
+
+/** Prêmio de quem vencer a noite, em reais. */
+export const PRIZE = 100
