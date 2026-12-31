@@ -5,7 +5,7 @@ import { confetti } from '../fx'
 import { hasMic, hear } from '../media'
 import { now } from '../net'
 import { buzz, sfx } from '../sound'
-import { Btn, Face, Ready, Round, Screen, Waiting, colorOf, useGame, useNow } from '../ui'
+import { Btn, Face, Reacts, Ready, Round, Screen, Waiting, colorOf, useGame, useNow } from '../ui'
 
 const TAU = Math.PI * 2, INK = '#0a1c2e', CREAM = '#fff3d6', RED = '#e8352e', GOLD = '#ffc21a'
 function useCanvas(on: boolean, frame: (x: CanvasRenderingContext2D, dt: number, t: number) => void, key: any) {
@@ -134,7 +134,7 @@ export function Galinha() {
   const used = me && d.sab.includes(me)
   return <Screen theme="ceu"><Round /><div class="mid"><div class="singer"><Face p={d.who} size={170} /><i /><i /><i /></div><h1>{mine ? 'Que voz horrorosa' : `${nameOf(d.who)} vai gritar`}</h1><p class="lead">{mine ? 'Calculando a distância e o prejuízo.' : 'Vaie, elogie, filme. Ou seja mau de verdade:'}</p>
     {me && !mine && <Btn disabled={!!used || t < d.start} onClick={() => { sfx.whoosh(); buzz(40); send({ type: 'goat', at: view.at }) }}>{used ? 'O bode está a caminho' : 'Soltar um bode'}</Btn>}
-    <div class="row">{d.sab.map((p: string) => <Face p={p} size={40} />)}</div></div></Screen>
+    <Reacts /><div class="row">{d.sab.map((p: string) => <Face p={p} size={40} />)}</div></div></Screen>
 }
 export function GalinhaShow() {
   const { d } = useGame(), top = d.best === d.who

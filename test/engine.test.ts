@@ -9,7 +9,8 @@ const val = (s: State, p: Pid): any => {
   switch (s.ph.k) {
     case 'confess': return { answers: ['segredo-' + p, 'b', 'c'], dial: 40, wish: 'sorte' }
     case 'taca.play': return 70
-    case 'voz.guess': case 'penetra.vote': case 'tribunal.vote': return other
+    case 'voz.guess': return s.g.rounds[s.g.r].kind === 'qual' ? 0 : other
+    case 'penetra.vote': case 'tribunal.vote': return other
     case 'regua.guess': return 50
     case 'meia.play': return 300
     case 'retrato.draw': return [{ c: 0, w: 6, p: [1, 1, 50, 50] }]
@@ -35,7 +36,7 @@ for (const n of [3, 4, 5]) for (const mode of ['todos respondem', 'ninguém resp
       for (const p of PIDS.slice(0, n)) {
         const v = view(s, p)
         assert.ok(!JSON.stringify(v).includes('"token"'))
-        if (k === 'voz.guess') assert.equal((v.d as any).author, undefined)
+        if (k === 'voz.guess') assert.equal((v.d as any).author, undefined); if (k === 'voz.guess') assert.equal((v.d as any).right, undefined)
         if (k === 'penetra.talk' || k === 'penetra.vote') assert.equal((v.d as any).penetra, undefined)
         if (k === 'pavio.play') assert.equal(v.end, null)
         if (k === 'retrato.guess') assert.equal((v.d as any).right, undefined)
@@ -44,7 +45,7 @@ for (const n of [3, 4, 5]) for (const mode of ['todos respondem', 'ninguém resp
       if (k !== 'penetra.vote') assert.ok(Object.keys(view(s, 'roberto').d).length, k + ' sem dados')
       if (mode === 'todos respondem') for (const p of PIDS.slice(0, n)) {
         if (k === 'careta.snap') { if (s.ph.at === at) snapped(s, a, p, at, now); continue }
-        try { act(s, a, p, k === 'hold' ? { type: 'hold', on: true, at } : { type: 'in', v: val(s, p), at }, now) } catch (e: any) { assert.match(e.message, /sua|seu|próprio|vez/) }
+        try { act(s, a, p, k === 'hold' ? { type: 'hold', on: true, at } : { type: 'in', v: val(s, p), at }, now) } catch (e: any) { assert.match(e.message, /sua|seu|próprio|vez|sobre você/) }
       }
       if (s.ph.at === at) { now = s.ph.end!; tick(s, a, now) }
     }
@@ -88,4 +89,12 @@ test('sala de teste: robôs jogam a noite inteira com uma pessoa parada', () => 
     for (const k of ['taca.play', 'voz.guess', 'careta.vote', 'penetra.vote', 'tribunal.verdict', 'retrato.guess', 'meia.play', 'sopro.play']) assert.ok(acted.has(k), k)
     assert.ok(s.log!.some(m => m.t === 'boom' && m.hops > 0)); assert.ok(s.log!.some(m => m.t === 'arte'))
   }
+})
+
+test('bomba: errar e jogar gasolina encurtam o pavio, sem repetir gasolina', () => {
+  const { s, a } = setup(5)
+  act(s, a, 'roberto', { type: 'start', lineup: ['pavio'] }, 0); act(s, a, 'roberto', { type: 'skip', at: s.ph.at }, 10); act(s, a, 'roberto', { type: 'skip', at: s.ph.at }, 20)
+  const h = s.ph.d.holder as Pid, o = PIDS.find(p => p !== h)!, e = s.ph.end!, at = s.ph.at
+  act(s, a, o, { type: 'gas', at }, 100); act(s, a, o, { type: 'gas', at }, 100); act(s, a, h, { type: 'gas', at }, 100); assert.equal(s.ph.end, e - 2500)
+  act(s, a, h, { type: 'miss', at }, 100); act(s, a, o, { type: 'miss', at }, 100); assert.equal(s.ph.end, e - 4300)
 })

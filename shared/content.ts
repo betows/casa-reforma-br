@@ -14,13 +14,13 @@ export const GAMES: Record<GameId, { name: string; tag: string; how: string[]; m
   taca: { name: 'Taça Cheia', tag: 'Seu celular virou bandeja', min: 1, go: 'Encher minha taça',
     how: ['Levanta essa bunda do sofá e deite o celular na palma da mão, tela para cima.', 'O jogo vai dar ordens. Todo mundo obedece ao mesmo tempo.', 'Inclinou, derramou. O que sobrar vira ponto. O que cair, você lambe.'] },
   voz: { name: 'Voz Anônima', tag: 'Deu merda: as confissões vazaram', min: 4, go: 'Pode ler',
-    how: ['Uma confissão aparece sem assinatura.', 'Descubra de quem é.', 'Se for sua, faça a egípcia: cada trouxa enganado rende pontos para você.'] },
-  pavio: { name: 'Pavio Curto', tag: 'Fale antes que exploda', min: 4, go: 'Acender',
-    how: ['A bomba pula de celular em celular.', 'Está com você? Diga em voz alta algo do tema e jogue para alguém.', 'Ninguém sabe o tamanho do pavio. Repetiu ou travou? Vaia.'] },
+    how: ['A confissão aparece aos pedaços, com tarja de polícia. Quanto antes você acertar, mais vale.', 'Às vezes é o contrário: a gente dá o nome, você acha o podre.', 'Resposta não volta atrás. Se for sua, faça a egípcia: cada trouxa enganado vira ponto seu.'] },
+  pavio: { name: 'Pavio Curto', tag: 'Desarma, joga e reza', min: 4, go: 'Acender',
+    how: ['A bomba cai no seu celular com um desafio relâmpago: cortar fio, sacudir, esmurrar, fazer conta, falar bobagem.', 'Cumpriu? Jogue em alguém. Errou? O pavio encurta.', 'Quem está de fora pode jogar gasolina uma vez por rodada. Seja péssimo.'] },
   regua: { name: 'Régua da Verdade', tag: 'Você conhece mesmo essa gente?', min: 3, go: 'Medir',
     how: ['Cada pessoa já deu uma nota secreta para si no confessionário.', 'Arraste o ponteiro até a nota que você acha que ela deu.', 'Quanto mais perto, mais pontos.'] },
   meia: { name: 'Meia-Noite às Cegas', tag: 'O relógio vai sumir', min: 2, go: 'Confio em mim',
-    how: ['A contagem começa e, de repente, some.', 'Continue contando na cabeça, se tiver sobrado alguma coisa aí dentro.', 'Toque na tela exatamente no zero. O relógio é um filho da mãe e vai mentir.'] },
+    how: ['A contagem começa e, de repente, some.', 'Continue contando na cabeça, se tiver sobrado alguma coisa aí dentro.', 'Toque na tela no zero de verdade. Cada rodada tem uma sacanagem diferente, e a gente avisa qual.'] },
   retrato: { name: 'Retrato Falado', tag: 'Desenhe mal, mas desenhe com fé', min: 6, go: 'Pegar o lápis',
     how: ['Você recebe em segredo uma pessoa do grupo numa situação ridícula.', 'Desenhe em 75 segundos. Escrever não vale.', 'O grupo escolhe a legenda certa. Desenho entendido rende pontos para os dois lados.'] },
   penetra: { name: 'Penetra na Festa', tag: 'Tem gente aqui sem convite', min: 6, go: 'Ver minha palavra',
@@ -142,3 +142,8 @@ export const LINES = [
 
 /** Prêmio de quem vencer a noite, em reais. */
 export const PRIZE = 100
+
+/** Desafios relâmpago da bomba. O sorteio repete os mais divertidos. */
+export const TASKS = ['fio', 'soco', 'fala', 'sacode', 'conta', 'ordem', 'fio', 'soco'] as const
+export type Task = typeof TASKS[number]
+export const EMOJI = ['🍅', '😂', '💩', '👏', '🔥']

@@ -10,7 +10,7 @@ import { api, now, session, useRoom } from './net'
 import { buzz, muted, setMuted, sfx, unlock } from './sound'
 import { Num, Pop } from './anim'
 import { closeCam, closeMic, loadFace, openCam, openMic, prefetchFace } from './media'
-import { Btn, Emblem, Face, Fuse, Game, Ready, Screen, Waiting, useGame, useNow } from './ui'
+import { Btn, Emblem, Face, Flying, Fuse, Game, Ready, Screen, Waiting, useGame, useNow } from './ui'
 import { Confess } from './games/confess'
 import { Taca, TacaShow, enableTilt } from './games/taca'
 import { Meia, MeiaShow } from './games/meia'
@@ -59,7 +59,7 @@ function Lobby() {
   const share = async () => {
     try { if (navigator.share) await navigator.share({ title: 'Meia-Noite e Cinco', text: `A festa é na sala ${view.code}. Entra aí:`, url }); else { await navigator.clipboard.writeText(url); setOk('Link copiado') } } catch { /* fechou a janela */ }
   }
-  return <Screen theme="noite"><Clock /><p class="round">Sua sala</p><div class="code">{view.code}</div><Btn kind="paper" onClick={share}>{ok || 'Mandar o link no grupo'}</Btn>
+  return <Screen theme="noite" scroll><Clock /><p class="round">Sua sala</p><div class="code">{view.code}</div><Btn kind="paper" onClick={share}>{ok || 'Mandar o link no grupo'}</Btn>
     <div class="row lobby">{PEOPLE.map(p => <div><Face p={p.id} size={58} off={!isIn(p.id)} /><b>{view.players.find(x => x.id === p.id)?.bot ? 'robô' : p.name}</b></div>)}</div>
     {view.test && <p class="hint">Sala de teste: você joga e os robôs fingem ser o resto do grupo.</p>}
     {me ? <><div class="seg" role="group" aria-label="Duração"><button class={pick.length === FULL.length ? 'on' : ''} onClick={() => setPick(FULL)}>Noite completa<i>uns 70 min</i></button><button class={pick.join() === QUICK.join() ? 'on' : ''} onClick={() => setPick(QUICK)}>Rapidinha<i>uns 30 min</i></button></div>
@@ -72,11 +72,12 @@ function Intro() {
   useEffect(() => { sfx.intro(); if (d.game === 'seria') loadFace() }, [])
   const ok = async () => { unlock(); setAsk(true)
     if (d.game === 'taca') await enableTilt()
+    if (d.game === 'pavio') await enableTilt()
     if (d.game === 'sopro' || d.game === 'galinha') await openMic()
     if (d.game === 'careta' || d.game === 'seria') await openCam()
     setAsk(false); submit(true) }
   return <Screen theme={THEME[d.game as GameId]} cls="intro"><div class="rays" /><p class="round">Jogo {view.step} de {view.total}</p>
-    <div class="label"><h1><Pop text={g.name} /></h1><p>{g.tag}</p></div><ol class="how">{g.how.map(h => <li>{h}</li>)}</ol>
+    <div class="label"><h1 style={{ fontSize: `min(6.4rem, 17vw, ${140 / Math.max(...g.name.split(' ').map(w => w.length))}vw)` }}><Pop text={g.name} /></h1><p>{g.tag}</p></div><ol class="how">{g.how.map(h => <li>{h}</li>)}</ol>
     {me && !view.isIn ? <Btn onClick={ok} disabled={ask}>{ask ? 'Aceite a permissão aí' : g.go}</Btn> : <Waiting text="Tem gente lendo as regras bem devagar" />}</Screen>
 }
 function Board() {
@@ -84,7 +85,7 @@ function Board() {
   useEffect(() => { const t = setTimeout(() => { setUp(true); sfx.whoosh() }, 350); const w = [...view.players].sort((a, b) => (d.gain[b.id] ?? 0) - (d.gain[a.id] ?? 0))[0]; const u = setTimeout(() => show([w.id], 3), 1500); return () => { clearTimeout(t); clearTimeout(u) } }, [])
   const lead = [...view.players].sort((a, b) => b.score - a.score)
   return <Screen theme="noite"><p class="round">Depois de {view.step} de {view.total}</p><h1>{lead[0].score === lead[1]?.score ? 'Empate. Resolvam no tapa' : `${nameOf(lead[0].id)} está se achando`}</h1>
-    <div class="sky">{view.players.map(p => { const v = up ? p.score : p.score - (d.gain[p.id] ?? 0); return <div class="lane" style={{ '--pc': PEOPLE.find(x => x.id === p.id)!.color } as any}><div class="ship" style={{ bottom: `${v / max * 66}%` }}><em>{d.gain[p.id] ? '+' + d.gain[p.id] : ''}</em><Face p={p.id} size={54} /><b><Num v={p.score} from={p.score - (d.gain[p.id] ?? 0)} ms={1500} delay={350} /></b><i /></div><span>{nameOf(p.id)}</span></div> })}</div>
+    <div class="sky">{view.players.map(p => { const v = up ? p.score : p.score - (d.gain[p.id] ?? 0); return <div class="lane" style={{ '--pc': PEOPLE.find(x => x.id === p.id)!.color } as any}><div class="ship" style={{ bottom: `calc((100% - 146px) * ${v / max})` }}><em>{d.gain[p.id] ? '+' + d.gain[p.id] : ''}</em><Face p={p.id} size={54} /><b><Num v={p.score} from={p.score - (d.gain[p.id] ?? 0)} ms={1500} delay={350} /></b><i /></div><span>{nameOf(p.id)}</span></div> })}</div>
     {d.next && <p class="lead">A seguir: {GAMES[d.next as GameId].name}</p>}<Ready /></Screen>
 }
 function Hold() {
@@ -123,14 +124,14 @@ function Room({ code, leave }: { code: string; leave: (note: string) => void }) 
   useEffect(() => { let l: any; const f = async () => { try { if (!document.hidden) l = await (navigator as any).wakeLock?.request('screen') } catch { /* sem suporte */ } }; f(); document.addEventListener('visibilitychange', f); return () => { document.removeEventListener('visibilitychange', f); l?.release?.() } }, [sess?.token])
   const game = view?.game; useEffect(() => { if (game !== 'sopro' && game !== 'galinha') closeMic(); if (game !== 'careta' && game !== 'seria') closeCam() }, [game])
   const cam = view?.cam; useEffect(() => { if (cam) prefetchFace() }, [cam])
-  const theme = view ? view.game ? view.k === 'board' ? 'noite' : THEME[view.game] : view.k === 'confess' && !view.isIn ? 'papel' : 'noite' : 'noite', prev = useRef(['noite', 'noite'])
-  if (prev.current[1] !== theme) prev.current = [prev.current[1], theme]
+  const theme = view ? view.game ? view.k === 'board' ? 'noite' : THEME[view.game] : view.k === 'confess' && !view.isIn ? 'papel' : 'noite' : 'noite', prev = useRef<[string, string, number]>(['noite', 'noite', 0])
+  if (view && prev.current[1] !== theme) prev.current = [prev.current[1], theme, view.at]
   const phase = view?.at; useEffect(() => { scrollTo(0, 0) }, [phase])
   if (!view) return <Screen theme="noite"><div class="mid"><p class="lead">{r.offline ? 'Sem conexão. Tentando de novo...' : 'Abrindo a sala...'}</p></div></Screen>
   const toast = r.err || note || (r.offline ? 'Sem conexão. Tentando voltar...' : '')
   if (!sess && !tv && view.k !== 'awards') return <>{toast && <div class="toast" role="alert">{toast}</div>}<Who code={code} taken={view.players.filter(p => !p.bot).map(p => p.id)} join={join} watch={() => { unlock(); setTv(true) }} /></>
   const S = SCREENS[view.k] ?? Lobby
-  return <Game.Provider value={{ view, photos: r.photos, send: r.send, photo: r.photo, snap: r.snap }}><Bar />{toast && <div class="toast" role="alert">{toast}</div>}<div class={'stage' + (theme === 'noite' ? ' night' : '')} style={{ '--from': INKS[prev.current[0]] } as any} key={'t' + theme}><S key={view.k === 'hold' || view.k === 'count' ? 'fim' : view.at} /></div></Game.Provider>
+  return <Game.Provider value={{ view, photos: r.photos, send: r.send, photo: r.photo, snap: r.snap }}><Bar /><Flying />{toast && <div class="toast" role="alert">{toast}</div>}<div class={'stage' + (prev.current[2] === view.at ? ' iris' : '') + (theme === 'noite' ? ' night' : '')} style={{ '--from': INKS[prev.current[0]] } as any} key={'t' + theme}><S key={view.k === 'hold' || view.k === 'count' ? 'fim' : view.at} /></div></Game.Provider>
 }
 /** Surpresa: se a virada de verdade acontecer durante o jogo, ele para e comemora. */
 function Midnight() {

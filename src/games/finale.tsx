@@ -33,7 +33,7 @@ export function Awards() {
       : !duel ? <div class="fall" key={stage}><Face p={tail[stage].id} size={190} /><h1>{l.length - stage}º: {nameOf(tail[stage].id)}</h1><p class="lead">{tail[stage].score} pontos, {pick(LAST, stage)}.</p></div>
         : <><h1>Sobrou essa gente</h1><div class="duel">{l.slice(0, Math.max(2, win.length)).map((p, i, a) => <div class={beat % a.length === i ? 'lit' : ''}><Face p={p.id} size={130} /><b>{nameOf(p.id)}</b></div>)}</div><p class="lead">Alguém sai daqui com o dinheiro. O resto paga o gelo.</p></>}</div></Screen>
   const again = async () => { setBusy(true); try { location.href = '/?sala=' + (await api({ op: 'create' })).code } catch { setBusy(false) } }
-  return <Screen theme="noite" cls="awards"><p class="round">O topo da noite, segundo a matemática</p><div class="row">{win.map(p => <Face p={p.id} size={win.length > 1 ? 120 : 180} />)}</div><h1>{win.map(p => nameOf(p.id)).join(' e ')}</h1>
+  return <Screen theme="noite" cls="awards" scroll><p class="round">O topo da noite, segundo a matemática</p><div class="row">{win.map(p => <Face p={p.id} size={win.length > 1 ? 120 : 180} />)}</div><h1>{win.map(p => nameOf(p.id)).join(' e ')}</h1>
     <div class="cheque"><span>Vale</span><b>{reais(PRIZE / win.length)}</b><span>{win.length > 1 ? 'para cada, ou tudo no par ou ímpar' : 'O resto do grupo que se vire com o Pix'}</span></div>
     <p class="lead">{l[0].score} pontos. Vai ficar insuportável até março.</p>
     <Btn onClick={() => { sfx.whoosh(); setRecap(true) }}>Ver a retrospectiva</Btn>
@@ -53,7 +53,7 @@ function build(log: Moment[], faces: Record<string, string>, ranking: { id: stri
   const spill = of('taca')[0]
   if (spill) add('amarelo', <><p class="lead">Tudo começou com uma taça cheia e uma pessoa sem coordenação.</p><Face p={spill.who} size={170} /><h1>{N(spill.who)} terminou com {spill.v}%</h1><p class="lead">{spill.v < 40 ? 'O chão agradece e pede mais uma.' : 'E ainda assim foi o pior resultado. Que grupo sóbrio.'}</p></>)
   const voz = [...of('voz')].sort((a, b) => b.fooled - a.fooled)
-  voz.slice(0, 4).forEach((v, i) => add('vermelho', <><p class="lead">{v.q}</p><blockquote>{v.text}</blockquote><Face p={v.who} size={120} /><h1>{N(v.who)}, meu povo</h1><p class="lead">{v.fooled ? `Enganou ${v.fooled}. ` : 'Todo mundo sabia. '}{pick(['O grupo nunca mais será o mesmo.', 'A terapia começa segunda.', 'Isso ficou gravado. Sinto muito.', 'E falou isso por livre e espontânea vontade.'], i)}</p></>, 8000))
+  voz.slice(0, 4).forEach((v, i) => add('vermelho', <><p class="lead">{v.q}</p><blockquote class={v.text.length > 75 ? 'long' : v.text.length > 40 ? 'half' : ''}>{v.text}</blockquote><Face p={v.who} size={120} /><h1>{N(v.who)}, meu povo</h1><p class="lead">{v.fooled ? `Enganou ${v.fooled}. ` : 'Todo mundo sabia. '}{pick(['O grupo nunca mais será o mesmo.', 'A terapia começa segunda.', 'Isso ficou gravado. Sinto muito.', 'E falou isso por livre e espontânea vontade.'], i)}</p></>, 8000))
   const hens = [...of('galinha')].sort((a, b) => b.v - a.v)
   if (hens[0]) add('ceu', <><p class="lead">Aí a gente achou que era boa ideia gritar com uma galinha.</p><Face p={hens[0].who} size={150} /><h1>{N(hens[0].who)} berrou por <Num v={hens[0].v} ms={1600} delay={500} suffix=" m" /></h1>{hens.length > 1 && <p class="lead">Já a galinha de {N(hens.at(-1)!.who)} caiu em {hens.at(-1)!.v} m e pediu demissão.</p>}</>)
   const booms = of('boom'), n: Record<string, number> = {}; booms.forEach(b => { n[b.who] = (n[b.who] ?? 0) + 1 })

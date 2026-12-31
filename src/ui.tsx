@@ -1,6 +1,6 @@
 import { createContext, type ComponentChildren } from 'preact'
-import { useContext, useEffect, useRef, useState } from 'preact/hooks'
-import { PEOPLE, nameOf, type Pid } from '../shared/content'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { EMOJI, PEOPLE, nameOf, type Pid } from '../shared/content'
 import type { View } from '../shared/engine'
 import { now, type Send } from './net'
 import { buzz, sfx } from './sound'
@@ -55,7 +55,7 @@ export function Waiting({ text = 'Esperando o resto da turma', only }: { text?: 
 }
 export function Ready({ label = 'Continuar' }: { label?: string }) {
   const { view, submit, me } = useGame()
-  return me && !view.isIn ? <Btn onClick={() => submit(true)}>{label}</Btn> : <Waiting text="Continua quando todo mundo tocar" />
+  return <><Reacts />{me && !view.isIn ? <Btn onClick={() => submit(true)}>{label}</Btn> : <Waiting text="Continua quando todo mundo tocar" />}</>
 }
 export function Pick({ list, onPick, chosen, verb = 'Votar em' }: { list: string[]; onPick: (p: string) => void; chosen?: string; verb?: string }) {
   return <div class={'pick n' + list.length}>{list.map(p =>
@@ -63,30 +63,75 @@ export function Pick({ list, onPick, chosen, verb = 'Votar em' }: { list: string
 }
 export const Votes = ({ votes, k }: { votes: Record<string, any>; k: any }) =>
   <span class="votes">{Object.keys(votes).filter(p => votes[p] === k).map(p => <Face p={p} size={30} />)}</span>
-export const Screen = ({ theme, children, cls = '' }: { theme: string; children: ComponentChildren; cls?: string }) => <main class={`screen t-${theme} ${cls}`}>{children}</main>
+/** Encolhe a tela por igual até caber no celular, sem rolagem nem botão escondido. */
+export function useFit(on = true) {
+  const ref = useRef<any>(null)
+  useLayoutEffect(() => {
+    const el = ref.current as HTMLElement | null; if (!on || !el) return
+    let cur = 1, raf = 0
+    const set = (z: number) => { cur = z; el.style.setProperty('--z', String(z)); (el.style as any).zoom = String(z); el.style.minHeight = z === 1 ? '' : `calc(100dvh / ${z})` }
+    const ok = () => document.documentElement.scrollHeight <= innerHeight + 1
+    const typing = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && (document.activeElement as HTMLInputElement).type !== 'range'
+    const fit = (reset: boolean) => {
+      if (typing()) return // o teclado aberto muda a altura; não é hora de encolher
+      if (reset && cur !== 1) set(1)
+      if (ok()) return
+      let lo = .56, hi = cur; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; set(m); ok() ? lo = m : hi = m }
+      set(Math.floor(lo * 100) / 100)
+    }
+    fit(true)
+    const again = (r: boolean) => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fit(r)) }
+    const m = new MutationObserver(() => again(false)); m.observe(el, { childList: true, subtree: true })
+    const rs = () => again(true); addEventListener('resize', rs); document.fonts?.ready.then(() => again(true))
+    return () => { m.disconnect(); removeEventListener('resize', rs); cancelAnimationFrame(raf) }
+  }, [on])
+  return ref
+}
+export const Screen = ({ theme, children, cls = '', scroll }: { theme: string; children: ComponentChildren; cls?: string; scroll?: boolean }) => <main ref={useFit(!scroll)} class={`screen t-${theme} ${cls}`}>{children}</main>
 export const Round = () => { const { view } = useContext(Game); return view.rs > 1 ? <p class="round">{view.r} de {view.rs}</p> : null }
 export const others = (v: View) => v.players.map(p => p.id as string).filter(p => p !== v.me)
 
-/** Selfie recortada em quadrado e impressa em duas tintas, com retícula. */
+/** Selfie em quadrado, com cor viva, um banho leve da tinta da pessoa e retícula só na borda. */
 export async function printSelfie(file: Blob, color: string): Promise<string> {
   const url = URL.createObjectURL(file)
   try {
     const im = new Image(); im.src = url; await im.decode()
-    const S = 240, c = document.createElement('canvas'); c.width = c.height = S
+    const S = 400, c = document.createElement('canvas'); c.width = c.height = S
     const x = c.getContext('2d', { willReadFrequently: true })!, m = Math.min(im.width, im.height)
-    x.drawImage(im, (im.width - m) / 2, (im.height - m) * .35, m, m, 0, 0, S, S)
-    const px = x.getImageData(0, 0, S, S), a = px.data, L = new Float32Array(S * S), h = new Array(256).fill(0)
-    for (let i = 0; i < S * S; i++) { L[i] = a[i * 4] * .3 + a[i * 4 + 1] * .59 + a[i * 4 + 2] * .11; h[L[i] | 0]++ }
-    let lo = 0, hi = 255, n = 0; while (n < S * S * .03) n += h[lo++]; n = 0; while (n < S * S * .03) n += h[hi--]
-    const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)), ink = [10, 28, 46], paper = [255, 243, 214], cell = 4
-    for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) {
-      const i = yy * S + xx, l = Math.max(0, Math.min(1, (L[i] - lo) / Math.max(30, hi - lo)))
-      const u = (xx + yy) * .7071 / cell % 1 - .5, w = ((xx - yy) * .7071 / cell + 1000) % 1 - .5, dot = Math.hypot(u, w) * .5
-      const o = l + dot - .18 < .36 ? ink : l + dot * 1.4 - .25 < .7 ? rgb : paper
-      a[i * 4] = o[0]; a[i * 4 + 1] = o[1]; a[i * 4 + 2] = o[2]
+    x.imageSmoothingQuality = 'high'; x.drawImage(im, (im.width - m) / 2, (im.height - m) * .35, m, m, 0, 0, S, S)
+    const px = x.getImageData(0, 0, S, S), a = px.data, h = new Array(256).fill(0), lum = (i: number) => a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11
+    for (let i = 0; i < a.length; i += 4) h[lum(i) | 0]++
+    // níveis automáticos com limite, para salvar foto escura de festa sem estourar
+    let lo = 0, hi = 255, n = 0; while (n < S * S * .01) n += h[lo++]; n = 0; while (n < S * S * .01) n += h[hi--]
+    lo = Math.min(lo, 60); hi = Math.max(hi, 150); const k = 255 / (hi - lo), rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16))
+    for (let y = 0; y < S; y++) for (let q = 0; q < S; q++) {
+      const i = (y * S + q) * 4, r = Math.hypot(q - S / 2, y - S / 2) / (S / 2), L = Math.max(0, Math.min(255, (lum(i) - lo) * k))
+      const dot = Math.hypot((q + y) * .7071 / 9 % 1 - .5, ((q - y) * .7071 / 9 + 1000) % 1 - .5) < (r - .82) * 1.1
+      for (let z = 0; z < 3; z++) {
+        const v = Math.max(0, Math.min(255, (a[i + z] - lo) * k)), sat = L + (v - L) * 1.2
+        a[i + z] = dot ? rgb[z] : sat * .86 + (rgb[z] * (.25 + L / 255 * .75)) * .14
+      }
     }
     x.putImageData(px, 0, 0)
-    for (const q of [.8, .6, .4]) { const d = c.toDataURL('image/jpeg', q); if (d.length < 88000) return d }
-    return c.toDataURL('image/jpeg', .2)
+    for (const q of [.86, .74, .6, .4]) { const d = c.toDataURL('image/jpeg', q); if (d.length < 88000) return d }
+    return c.toDataURL('image/jpeg', .25)
   } finally { URL.revokeObjectURL(url) }
+}
+/** Botões de reação: voam na tela de todo mundo. */
+export function Reacts() {
+  const { view, me, send } = useGame(), last = useRef(0)
+  if (!me) return null
+  return <div class="reacts" role="group" aria-label="Reagir">{EMOJI.map((e, i) => <button aria-label={'Reagir com ' + e} onClick={() => { if (Date.now() - last.current < 380) return; last.current = Date.now(); buzz(15); sfx.tap(); send({ type: 'rx', e: i, at: view.at }) }}>{e}</button>)}</div>
+}
+/** Reações recebidas, desenhadas por cima de tudo. */
+export function Flying() {
+  const { view } = useGame(), seen = useRef({ at: view.at, n: view.rx.at(-1)?.n ?? 0 }), [fly, setFly] = useState<{ id: string; e: number; p: string; x: number; r: number }[]>([])
+  useEffect(() => {
+    if (seen.current.at !== view.at) seen.current = { at: view.at, n: 0 }
+    const fresh = view.rx.filter(r => r.n > seen.current.n); if (!fresh.length) return
+    seen.current.n = view.rx.at(-1)!.n
+    const add = fresh.map(r => ({ id: view.at + '.' + r.n, e: r.e, p: r.p, x: 8 + Math.random() * 74, r: Math.random() * 60 - 30 }))
+    setFly(f => [...f, ...add].slice(-14)); setTimeout(() => setFly(f => f.filter(x => !add.includes(x))), 2300)
+  }, [view.rx.at(-1)?.n, view.at])
+  return <div class="flying" aria-hidden="true">{fly.map(f => <span key={f.id} class={f.e === 0 ? 'splat' : ''} style={{ left: f.x + '%', '--r': f.r + 'deg', top: f.e === 0 ? 18 + Math.abs(f.r) + '%' : undefined } as any}><b>{EMOJI[f.e]}</b><Face p={f.p} size={30} /></span>)}</div>
 }

@@ -1,10 +1,10 @@
 // Motor do jogo: funções puras sobre o estado da sala. Só o servidor roda isto.
-import { BOMBS, CHARGES, DIALS, FACES, FULL, LINES, GAMES, ORDERS, PAIRS, PIDS, QUESTIONS, SCENES, WORDS, nameOf, type GameId, type Pid } from './content.js'
+import { BOMBS, CHARGES, DIALS, FACES, FULL, LINES, GAMES, ORDERS, PAIRS, PIDS, QUESTIONS, SCENES, TASKS, WORDS, nameOf, type GameId, type Pid } from './content.js'
 
 export type Stroke = { c: number; w: number; p: number[] }
 type Player = { token: string; score: number; photoV: number }
 type Conf = { answers: string[]; dial: number; wish: string }
-type Phase = { k: string; at: number; end: number | null; d: any; in: Record<string, any> }
+type Phase = { k: string; at: number; end: number | null; d: any; in: Record<string, any>; rx?: { n: number; p: string; e: number; t: number }[] }
 export type State = {
   code: string
   players: Partial<Record<Pid, Player>>
@@ -113,12 +113,16 @@ function beginGame(s: State, a: Active, now: number) {
     const conf = shuffle(joined(s).filter(p => s.conf[p]?.answers.some(Boolean)))
     g.rounds = conf.map((p, i) => {
       const c = s.conf[p]!.answers, ok = [0, 1, 2].filter(q => c[q]), q = ok.includes(i % 3) ? i % 3 : ok[rnd(ok.length)]
-      return { q: s.qs[q], text: c[q], author: p }
+      const base = { q: s.qs[q], text: c[q], author: p }
+      // rodada invertida: três confissões da mesma pergunta, só uma é da pessoa
+      const fake = shuffle(conf.filter(o => o !== p).map(o => s.conf[o]!.answers[q]).filter(x => x && x !== c[q])).slice(0, 2)
+      if (i % 2 === 0 || fake.length < 2) return { ...base, kind: 'quem' }
+      const opts = shuffle([c[q], ...fake]); return { ...base, kind: 'qual', opts, right: opts.indexOf(c[q]) }
     })
   }
-  if (id === 'pavio') g.rounds = [0, 1, 2].map(() => ({ cat: BOMBS[draw(s.used.bombs, BOMBS.length)].replace('{n}', nameOf(ps[rnd(ps.length)])) }))
+  if (id === 'pavio') g.rounds = [0, 1, 2, 3].map(() => ({ cat: BOMBS[draw(s.used.bombs, BOMBS.length)].replace('{n}', nameOf(ps[rnd(ps.length)])) }))
   if (id === 'regua') g.rounds = shuffle(joined(s).filter(p => s.conf[p])).map(p => ({ who: p, dial: s.dials[p], value: s.conf[p]!.dial }))
-  if (id === 'meia') g.rounds = [{ target: 10, hide: 4, mode: 'some' }, { target: 14, hide: 4, mode: 'mente' }, { target: 12, hide: 3, mode: 'caos' }]
+  if (id === 'meia') g.rounds = [{ target: 10, hide: 4, mode: 'some' }, { target: 13, hide: 4, mode: 'corre' }, { target: 12, hide: 3, mode: 'caos' }]
   if (id === 'retrato') {
     const ring = shuffle(ps), sc = shuffle(SCENES)
     g.rounds = ring.map((p, i) => ({ artist: p, subject: ring[(i + 1) % ring.length], scene: sc[i], strokes: [] }))
@@ -151,10 +155,10 @@ function beginRound(s: State, a: Active, now: number) {
   if (id === 'voz') return go(s, now, 'voz.guess', 35)
   if (id === 'pavio') {
     const ps = here(s, a)
-    return go(s, now, 'pavio.play', 22 + rnd(26), { holder: ps[rnd(ps.length)], from: null, since: now + 4000, hops: 0 })
+    return go(s, now, 'pavio.play', 26 + rnd(24), { holder: ps[rnd(ps.length)], from: null, since: now + 3000, hops: 0, task: TASKS[rnd(TASKS.length)], seed: rnd(1e6), gas: [], miss: 0 })
   }
   if (id === 'regua') return go(s, now, 'regua.guess', 35)
-  if (id === 'meia') return go(s, now, 'meia.play', 4 + r.target + 8, { start: now + 4000 })
+  if (id === 'meia') return go(s, now, 'meia.play', 5 + r.target + 8, { start: now + 5000 })
   if (id === 'retrato') return go(s, now, 'retrato.draw', 81, { until: now + 78000 })
   if (id === 'penetra') return go(s, now, 'penetra.talk', 180)
   return go(s, now, 'tribunal.vote', 35)
@@ -167,6 +171,9 @@ function nextRound(s: State, a: Active, now: number) {
   beginRound(s, a, now)
 }
 
+/** Quanto vale acertar a confissão depois de t milissegundos. */
+export const vozWorth = (t: number) => Math.round(160 - 110 * Math.max(0, Math.min(1, (t - 1500) / 15000)))
+
 /** Quem precisa agir para a etapa terminar antes do prazo. */
 function awaited(s: State, a: Active): string[] {
   const ps = here(s, a), r = s.g.rounds[s.g.r]
@@ -174,6 +181,7 @@ function awaited(s: State, a: Active): string[] {
     case 'lobby': case 'pavio.play': case 'count': case 'awards': return ['*nunca*']
     case 'regua.guess': return ps.filter(p => p !== r.who)
     case 'galinha.play': return [r.who]
+    case 'voz.guess': return r.kind === 'qual' ? ps.filter(p => p !== r.author) : ps
     case 'retrato.guess': return ps.filter(p => p !== r.artist)
     case 'tribunal.def': return [s.ph.d.accused]
     case 'tribunal.verdict': return ps.filter(p => p !== s.ph.d.accused)
@@ -231,17 +239,18 @@ function resolve(s: State, a: Active, now: number) {
       let fooled = 0
       for (const [p, v] of Object.entries(inn)) {
         if (p === r.author) continue
-        if (v === r.author) { add(s, p, 100); stat(s, p, 'hits') } else { fooled++; stat(s, r.author, 'fooled') }
+        const ok = r.kind === 'qual' ? v.v === r.right : v.v === r.author
+        if (ok) { add(s, p, vozWorth(v.t)); stat(s, p, 'hits') } else { fooled++; stat(s, r.author, 'fooled') }
       }
-      add(s, r.author, fooled * 60)
+      add(s, r.author, fooled * 50)
       note(s, { t: 'voz', q: r.q, text: r.text, who: r.author, fooled })
-      return go(s, now, 'voz.show', 14, { votes: inn, author: r.author, fooled })
+      return go(s, now, 'voz.show', 15, { votes: Object.fromEntries(Object.entries(inn).map(([p, x]) => [p, x.v])), author: r.author, fooled })
     }
     case 'pavio.play': {
       stat(s, d.holder, 'boom')
-      for (const p of here(s, a)) if (p !== d.holder) add(s, p, 60)
+      for (const p of here(s, a)) if (p !== d.holder) add(s, p, 50)
       note(s, { t: 'boom', who: d.holder, cat: r.cat, hops: d.hops })
-      return go(s, now, 'pavio.show', 12, { holder: d.holder, hops: d.hops })
+      return go(s, now, 'pavio.show', 12, { holder: d.holder, hops: d.hops, gas: d.gas ?? [] })
     }
     case 'regua.guess': {
       const pts: Record<string, number> = {}
@@ -361,7 +370,7 @@ const int = (v: any, lo: number, hi: number) => {
 const text = (v: any, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 const person = (s: State, v: any): Pid => { if (!s.players[v as Pid]) throw new GameError('Pessoa inválida.'); return v }
 
-function clean(s: State, p: Pid, v: any): any {
+function clean(s: State, p: Pid, v: any, now: number): any {
   const r = s.g.rounds[s.g.r]
   switch (s.ph.k) {
     case 'confess': {
@@ -374,7 +383,11 @@ function clean(s: State, p: Pid, v: any): any {
     case 'careta.snap': return false // a foto entra por snap()
     case 'careta.vote': if (v === p) throw new GameError('Votar em si é feio até para você.'); if (!s.ph.d.who.includes(v)) throw new GameError('Pessoa inválida.'); return v
     case 'seria.play': return p in s.ph.in ? s.ph.in[p] : int(v, 0, s.ph.d.until - s.ph.d.start)
-    case 'voz.guess': return person(s, v)
+    case 'voz.guess': {
+      if (p in s.ph.in) return s.ph.in[p]
+      if (r.kind === 'qual' && p === r.author) throw new GameError('Essa é sobre você. Fica na sua.')
+      return { v: r.kind === 'qual' ? int(v, 0, 2) : person(s, v), t: now - s.ph.at }
+    }
     case 'regua.guess': if (p === r.who) throw new GameError('Essa régua é sua.'); return int(v, 0, 100)
     case 'meia.play': return v === null ? null : int(v, -20000, 20000)
     case 'retrato.draw': {
@@ -401,7 +414,19 @@ export function act(s: State, a: Active, p: Pid, m: any, now: number) {
   if (m.type === 'pass') {
     const d = s.ph.d
     if (k !== 'pavio.play' || d.holder !== p || m.to === p || now < d.since) return
-    d.from = p; d.holder = person(s, m.to); d.since = now + 900; d.hops++; return
+    add(s, p, 10)
+    d.from = p; d.holder = person(s, m.to); d.since = now + 500; d.hops++; d.task = TASKS[rnd(TASKS.length)]; d.seed = rnd(1e6); return
+  }
+  if (m.type === 'miss' || m.type === 'gas') { // errar o desafio ou jogar gasolina encurta o pavio
+    const d = s.ph.d
+    if (k !== 'pavio.play' || (m.type === 'miss') !== (d.holder === p) || (m.type === 'gas' && d.gas?.includes(p))) return
+    if (m.type === 'gas') (d.gas ??= []).push(p); else d.miss = (d.miss ?? 0) + 1
+    s.ph.end = Math.max(now + 1200, s.ph.end! - (m.type === 'gas' ? 2500 : 1800)); return
+  }
+  if (m.type === 'rx') {
+    const l = s.ph.rx ?? [], n = (l.at(-1)?.n ?? 0) + 1
+    if (!(m.e >= 0 && m.e < 5) || l.some(x => x.p === p && now - x.t < 350)) return
+    s.ph.rx = [...l, { n, p, e: Math.floor(m.e), t: now }].slice(-10); return
   }
   if (m.type === 'goat') {
     if (k === 'galinha.play' && p !== s.g.rounds[s.g.r].who && !s.ph.d.sab.includes(p)) s.ph.d.sab.push(p)
@@ -415,7 +440,7 @@ export function act(s: State, a: Active, p: Pid, m: any, now: number) {
   if (m.type === 'in') {
     if (['lobby', 'pavio.play', 'hold', 'count', 'awards'].includes(k)) return
     if (k === 'tribunal.def' && p !== s.ph.d.accused) return
-    s.ph.in[p] = clean(s, p, m.v)
+    s.ph.in[p] = clean(s, p, m.v, now)
     if (complete(s, a)) resolve(s, a, now)
   }
 }
@@ -438,8 +463,8 @@ export function view(s: State, p: Pid | null) {
     case 'intro': x = { game: d.game }; break
     case 'board': x = { gain: s.g.gain, next: s.lineup[s.i + 1] ?? null }; break
     case 'taca.play': x = { ...d, orders: r.orders }; break
-    case 'voz.guess': x = { q: r.q, text: r.text, yours: r.author === me }; break
-    case 'voz.show': x = { ...d, q: r.q, text: r.text }; break
+    case 'voz.guess': x = r.kind === 'qual' ? { kind: r.kind, q: r.q, who: r.author, opts: r.opts, yours: r.author === me } : { kind: 'quem', q: r.q, text: r.text, yours: r.author === me }; break
+    case 'voz.show': x = { ...d, q: r.q, text: r.text, kind: r.kind, opts: r.opts, right: r.right }; break
     case 'pavio.play': case 'pavio.show': x = { ...d, cat: r.cat }; break
     case 'regua.guess': case 'regua.show': x = { ...d, who: r.who, dial: DIALS[r.dial] }; break
     case 'meia.play': case 'meia.show': x = { ...d, target: r.target, hide: r.hide, mode: r.mode }; break
@@ -461,7 +486,7 @@ export function view(s: State, p: Pid | null) {
   return {
     code: s.code, me: p, k, at, end: k === 'pavio.play' ? null : d.until ?? s.ph.end,
     game: s.i >= 0 && s.i < s.lineup.length ? s.lineup[s.i] : null, step: s.i + 1, total: s.lineup.length, cam: s.lineup.includes('seria'), test: !!s.test,
-    r: s.g.r + 1, rs: s.g.rounds.length, d: x, mine: s.ph.in[me], isIn: me in s.ph.in,
+    r: s.g.r + 1, rs: s.g.rounds.length, d: x, mine: s.ph.in[me], rx: s.ph.rx?.map(({ n, p, e }) => ({ n, p, e })) ?? [], isIn: me in s.ph.in,
     players: joined(s).map(q => ({ id: q, score: s.players[q]!.score, photoV: s.players[q]!.photoV, done: q in s.ph.in, bot: !!s.bots?.includes(q) })),
   }
 }

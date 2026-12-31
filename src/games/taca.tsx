@@ -12,8 +12,15 @@ export async function enableTilt() {
   if (!E || on) return
   try { if (E.requestPermission && await E.requestPermission() !== 'granted') return } catch { return }
   on = true
+  addEventListener('devicemotion', (e: DeviceMotionEvent) => {
+    const a = e.accelerationIncludingGravity; if (!a || a.x === null) return
+    motionAt = Date.now(); const g = Math.hypot(a.x!, a.y!, a.z!); if (g > 19 && Date.now() - lastA > 110) { lastA = Date.now(); shakes++ }
+  })
   addEventListener('deviceorientation', (e: DeviceOrientationEvent) => { if (e.beta === null || e.gamma === null) return; tilt.x = e.gamma; tilt.y = e.beta; tilt.at = Date.now() })
 }
+let lastA = 0, shakes = 0, motionAt = 0
+/** Sacudidas fortes detectadas desde sempre; quem usa compara a diferença. */
+export const shaken = () => ({ n: shakes, live: Date.now() - motionAt < 1500 })
 export function Taca() {
   const { d, me, view, submit } = useGame(), ref = useRef<HTMLCanvasElement>(null), finger = useRef({ x: 0, y: 0, d: false, sx: 0, sy: 0 })
   const [hud, setHud] = useState({ level: 100, t: 0, touch: false }), sent = useRef(false)

@@ -28,7 +28,7 @@ export function Retrato() {
   }, [!!play])
   if (!play) return <Screen theme="papel"><div class="mid"><h1>Ateliê fechado</h1><p class="lead">O Louvre já pediu para não receber isso.</p><Waiting text="Tem gente achando que é Da Vinci" /></div></Screen>
   const at = (e: PointerEvent) => { const r = ref.current!.getBoundingClientRect(), f = (v: number) => Math.max(0, Math.min(500, Math.round(v))); return [f((e.clientX - r.left) / r.width * 500), f((e.clientY - r.top) / r.height * 500)] }
-  return <Screen theme="papel" cls="nosel draw"><h1 class="q">Desenhe {nameOf(d.subject)} {d.scene}</h1>
+  return <Screen theme="papel" cls="nosel draw" scroll><h1 class="q">Desenhe {nameOf(d.subject)} {d.scene}</h1>
     <canvas ref={ref} width={1000} height={1000} class="sheet" aria-label="Área de desenho"
       onPointerDown={e => { ref.current!.setPointerCapture(e.pointerId); cur.current = true; ss.current.push({ c, w: c === 6 ? 30 : w, p: at(e) }); paint(ref.current!, ss.current) }}
       onPointerMove={e => { if (!cur.current) return; const p = at(e), q = ss.current.at(-1)!.p; if (Math.hypot(p[0] - q[q.length - 2], p[1] - q[q.length - 1]) < 4) return; q.push(...p); paint(ref.current!, ss.current) }}
@@ -43,7 +43,7 @@ export function Work({ s }: { s: Stroke[] }) {
 }
 export function RetratoGuess({ show }: { show?: boolean }) {
   const { d, me, view, submit } = useGame(), mine = d.artist === me
-  return <Screen theme="papel"><Round /><Work key={d.artist} s={d.strokes} /><p class="by"><Face p={d.artist} size={34} /> Obra de {nameOf(d.artist)}</p>
+  return <Screen theme="papel" cls="tight"><Round /><Work key={d.artist} s={d.strokes} /><p class="by"><Face p={d.artist} size={34} /> Obra de {nameOf(d.artist)}</p>
     <div class="opts">{d.options.map((o: string, i: number) => <button disabled={show || mine || !me} class={(show ? i === d.right ? 'right' : 'wrong' : view.mine === i ? 'on' : '')} onClick={() => submit(i)}>{o}{show && <Votes votes={d.votes} k={i} />}</button>)}</div>
     {show ? <Ready /> : mine ? <p class="lead">Estão julgando essa desgraça. Não explique nada.</p> : <Waiting text="Escolha a legenda. Dá para mudar enquanto faltar gente." only={view.players.map(p => p.id as string).filter(p => p !== d.artist)} />}</Screen>
 }

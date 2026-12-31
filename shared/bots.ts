@@ -10,7 +10,7 @@ const h = (s: State, p: string, n: number) => { let x = s.ph.at % 99991; for (co
 
 function due(s: State, p: Pid): number | null {
   const { k, d, at } = s.ph, r = s.g.rounds[s.g.r], q = h(s, p, 1000) / 1000
-  if (k === 'pavio.play') return d.holder === p ? d.since + 1300 + ((h(s, p, 1700) + d.hops * 613) % 1900) : null
+  if (k === 'pavio.play') return d.holder === p ? d.since + 1500 + ((h(s, p, 1700) + d.hops * 613) % 2200) : null
   if (p in s.ph.in) return null
   switch (k) {
     case 'lobby': case 'count': case 'awards': return null
@@ -19,6 +19,7 @@ function due(s: State, p: Pid): number | null {
     case 'galinha.play': return p === r.who ? d.start + 7000 + q * 8000 : d.sab.includes(p) || q > .5 ? null : d.start + 1500 + q * 5000
     case 'careta.snap': return d.shot + q * 1500
     case 'meia.play': return d.start + r.target * 1000 + (q - .5) * 4000
+    case 'voz.guess': return r.kind === 'qual' && p === r.author ? null : at + 5000 + q * 9000
     case 'regua.guess': return p === r.who ? null : at + 3000 + q * 5000
     case 'retrato.guess': return p === r.artist ? null : at + 3000 + q * 5000
     case 'retrato.draw': return at + 9000 + q * 6000
@@ -48,6 +49,7 @@ export function runBots(s: State, a: Set<string>, now: number) {
     const v = k === 'confess' ? { answers: [0, 1, 2].map(i => LIES[(q + i * 4) % LIES.length]), dial: q % 101, wish: `${nameOf(s.target[p])} ${WISHES[q % WISHES.length]}` }
       : k === 'taca.play' ? 15 + q % 75 : k === 'sopro.play' ? 12 + q % 40 : k === 'galinha.play' ? 30 + q % 150 : k === 'seria.play' ? Math.max(0, Math.min(d.until, now) - d.start)
       : k === 'meia.play' ? Math.round(now - d.start - r.target * 1000) : k === 'retrato.draw' ? doodle(q) : k === 'retrato.guess' ? q % 4 : k === 'regua.guess' ? q % 101
+      : k === 'voz.guess' && r.kind === 'qual' ? q % 3
       : k === 'tribunal.verdict' ? q % 2 === 0 : k === 'careta.vote' ? d.who.filter((x: string) => x !== p)[q % Math.max(1, d.who.length - (d.who.includes(p) ? 1 : 0))] : /vote|voz.guess/.test(k) ? one : true
     act(s, a, p, { type: 'in', v, at }, now)
     if (s.ph.at === at && !(p in s.ph.in)) return // recusado: evita repetir à toa
