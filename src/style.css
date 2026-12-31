@@ -14,7 +14,7 @@ h1{font-size:clamp(2.1rem,10vw,3.4rem)}h1.q{font-size:clamp(1.6rem,7.4vw,2.6rem)
 .lead{font-size:1.3rem;text-wrap:balance;max-width:26em}.hint,.round{font-size:1.1rem;opacity:.85;text-wrap:balance}.round{font-weight:700}
 
 /* telas: cor chapada, como rótulo de caixa de fogos */
-.screen{--bg:transparent;--fg:var(--cream);--btn:var(--gold);--btnfg:var(--ink);width:100%;min-height:100dvh;padding:calc(64px + env(safe-area-inset-top)) max(20px,calc(50vw - 260px)) calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;background:var(--bg);color:var(--fg);position:relative;overflow-x:clip}
+.screen{--bg:transparent;--fg:var(--cream);--btn:var(--gold);--btnfg:var(--ink);width:100%;min-height:100dvh;padding:calc(64px + env(safe-area-inset-top)) max(20px,calc(50vw - 260px)) calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;background:var(--bg);color:var(--fg);position:relative;overflow:clip}
 .t-vermelho{--bg:var(--red);--fg:var(--cream);--btn:var(--ink);--btnfg:var(--cream)}
 .t-amarelo{--bg:var(--gold);--fg:var(--ink);--btn:var(--red);--btnfg:var(--cream)}
 .t-azul{--bg:var(--blue);--fg:var(--cream);--btn:var(--gold);--btnfg:var(--ink)}

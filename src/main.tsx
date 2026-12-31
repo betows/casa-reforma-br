@@ -125,6 +125,7 @@ function Room({ code, leave }: { code: string; leave: (note: string) => void }) 
   const cam = view?.cam; useEffect(() => { if (cam) prefetchFace() }, [cam])
   const theme = view ? view.game ? view.k === 'board' ? 'noite' : THEME[view.game] : view.k === 'confess' && !view.isIn ? 'papel' : 'noite' : 'noite', prev = useRef(['noite', 'noite'])
   if (prev.current[1] !== theme) prev.current = [prev.current[1], theme]
+  const phase = view?.at; useEffect(() => { scrollTo(0, 0) }, [phase])
   if (!view) return <Screen theme="noite"><div class="mid"><p class="lead">{r.offline ? 'Sem conexão. Tentando de novo...' : 'Abrindo a sala...'}</p></div></Screen>
   const toast = r.err || note || (r.offline ? 'Sem conexão. Tentando voltar...' : '')
   if (!sess && !tv && view.k !== 'awards') return <>{toast && <div class="toast" role="alert">{toast}</div>}<Who code={code} taken={view.players.filter(p => !p.bot).map(p => p.id)} join={join} watch={() => { unlock(); setTv(true) }} /></>
