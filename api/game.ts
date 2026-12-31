@@ -104,3 +104,12 @@ export async function POST(req: Request) {
     return json({ error: 'O servidor tropeçou. Tentando de novo.' }, 500)
   }
 }
+
+/** Checagem de saúde: confirma que a função enxerga o banco e as três tabelas. */
+export async function GET() {
+  try {
+    const t = Date.now()
+    await db().query('select 1 from rooms r left join seen s using(code) left join photos p using(code) limit 1')
+    return json({ ok: true, ms: Date.now() - t })
+  } catch (e) { console.error(e); return json({ ok: false }, 500) }
+}
