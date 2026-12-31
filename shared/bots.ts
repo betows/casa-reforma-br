@@ -2,7 +2,7 @@
 import { nameOf, type Pid } from './content.js'
 import { act, snapped, type State, type Stroke } from './engine.js'
 
-const LIES = ['Comprei uma esteira e virou varal', 'Disse que estava no trânsito e estava na piscina', 'Entrei em reunião de cueca', 'Discuti com a air fryer e perdi',
+const LIES = ['Comprei uma esteira e virou varal', 'Disse que estava no trânsito e estava na piscina', 'Entrei em reunião de pijama', 'Discuti com a air fryer e perdi',
   'Fingi que entendi o Pix parcelado', 'Comi o presente do amigo secreto', 'Chorei com comercial de margarina', 'Dei bom dia para um manequim', 'Escondi a coxinha dentro da pia']
 const WISHES = ['vai adotar três gatos e culpar o algoritmo.', 'vai ficar rico por 40 minutos.', 'vai brigar com um totem de fast-food e perder.', 'vai virar meme numa cidade que nem conhece.']
 /** Número estável por robô e por etapa, para o tempo de reação não mudar a cada consulta. */

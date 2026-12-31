@@ -330,7 +330,7 @@ const TITLES: [string, 1 | -1, string, string][] = [
   ['clock', -1, 'Relógio suíço', 'Conta segundos melhor que micro-ondas. Dom inútil, porém dom.'],
   ['laugh', 1, 'Hiena oficial', 'Ri de qualquer merda. Inclusive desta.'],
   ['sing', 1, 'Galinha de ouro', 'Os vizinhos já ligaram. Duas vezes.'],
-  ['blow', 1, 'Pulmão de borracheiro', 'Enche pneu de caminhão na boca.'],
+  ['blow', 1, 'Pulmão de borracheiro', 'Enche pneu de caminhão no sopro.'],
   ['face', 1, 'Oscar de pior cara', 'Nem precisou atuar.'],
   ['poker', 1, 'Coração de geladeira', 'Não ri nem em velório de palhaço.'],
   ['guilty', 1, 'Ficha suja', 'Foi culpa sua. Seja lá o que for.'],

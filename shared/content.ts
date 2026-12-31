@@ -12,7 +12,7 @@ export const nameOf = (id?: string | null) => PEOPLE.find(p => p.id === id)?.nam
 export type GameId = 'taca' | 'voz' | 'pavio' | 'regua' | 'meia' | 'retrato' | 'penetra' | 'tribunal' | 'sopro' | 'galinha' | 'careta' | 'seria'
 export const GAMES: Record<GameId, { name: string; tag: string; how: string[]; min: number; go: string }> = {
   taca: { name: 'Taça Cheia', tag: 'Seu celular virou bandeja', min: 1, go: 'Encher minha taça',
-    how: ['Levanta essa bunda do sofá e deite o celular na palma da mão, tela para cima.', 'O jogo vai dar ordens. Todo mundo obedece ao mesmo tempo.', 'Inclinou, derramou. O que sobrar vira ponto. O que cair, você lambe.'] },
+    how: ['Levanta do sofá, preguiça, e deite o celular na palma da mão, tela para cima.', 'O jogo vai dar ordens. Todo mundo obedece ao mesmo tempo.', 'Inclinou, derramou. O que sobrar vira ponto. O que cair, você seca.'] },
   voz: { name: 'Voz Anônima', tag: 'Deu merda: as confissões vazaram', min: 4, go: 'Pode ler',
     how: ['A confissão aparece aos pedaços, com tarja de polícia. Quanto antes você acertar, mais vale.', 'Às vezes é o contrário: a gente dá o nome, você acha o podre.', 'Resposta não volta atrás. Se for sua, faça a egípcia: cada trouxa enganado vira ponto seu.'] },
   pavio: { name: 'Pavio Curto', tag: 'Desarma, joga e reza', min: 4, go: 'Acender',
@@ -94,16 +94,16 @@ export const BOMBS = [
 
 export const SCENES = [
   'pulando sete ondas de salto alto e caindo na segunda', 'perdendo uma briga para um peru de Natal', 'sendo estátua numa praça cheia de pombo',
-  'fugindo de um ganso armado', 'casando com uma air fryer', 'dando sarrada no Papai Noel', 'na capa de uma revista de pesca, sem peixe',
+  'fugindo de um ganso armado', 'casando com uma air fryer', 'cobrando dinheiro do Papai Noel', 'na capa de uma revista de pesca, sem peixe',
   'surfando numa pizza de calabresa', 'dormindo em pé no show da virada', 'tentando fazer baliza com um disco voador', 'cantando ópera no chuveiro sem água',
   'estourando o champanhe na própria cara', 'num desfile de carnaval de uma pessoa só', 'passeando com um dragão na coleira', 'fazendo ioga em cima de um camelo puto da vida',
-  'fugindo com a travessa inteira de coxinha', 'levando nocaute do despertador', 'virando super-herói de cueca e pantufa',
-  'descendo até o chão e não conseguindo voltar', 'chorando abraçando um botijão de gás', 'fazendo reunião de status no meio de uma luta de boxe',
+  'fugindo com a travessa inteira de coxinha', 'levando nocaute do despertador', 'virando super-herói de pijama e pantufa',
+  'travando a coluna no meio da dança', 'chorando abraçando um botijão de gás', 'fazendo reunião de status no meio de uma luta de boxe',
 ]
 
 export const PAIRS: [string, string][] = [
   ['Champanhe', 'Cerveja'], ['Roda-gigante', 'Montanha-russa'], ['Amigo secreto', 'Festa surpresa'], ['Uva-passa', 'Azeitona'],
-  ['Fogos de artifício', 'Trovão'], ['Suruba', 'Churrasco'], ['Karaokê', 'Chuveiro'], ['Ressaca', 'Gripe'], ['Motel', 'Pousada'],
+  ['Fogos de artifício', 'Trovão'], ['Feijoada', 'Churrasco'], ['Karaokê', 'Chuveiro'], ['Ressaca', 'Gripe'], ['Hotel', 'Hospital'],
   ['Casamento', 'Velório'], ['Pijama', 'Moletom'], ['Coxinha', 'Pastel'], ['Dentista', 'Depilação'], ['Novela', 'Barraco'],
   ['Academia', 'Escada'], ['Panetone', 'Bolo'], ['Sogra', 'Síndico'], ['Ex', 'Boleto'], ['Áudio longo', 'Podcast'], ['Banheiro químico', 'Elevador'],
 ]
@@ -117,27 +117,27 @@ export const CHARGES = [
   'usar o banheiro da visita e não avisar que era melhor esperar',
 ]
 export const WORDS = [
-  'capivara', 'boleto', 'suruba', 'coentro', 'ventilador', 'pochete', 'hemorroida', 'maionese', 'karatê', 'submarino',
-  'cartório', 'flamingo', 'lasanha', 'cueca', 'dinossauro', 'chinelo', 'sanfona', 'vasectomia', 'horóscopo', 'pamonha', 'bigode', 'trampolim',
+  'capivara', 'boleto', 'betoneira', 'coentro', 'ventilador', 'pochete', 'furadeira', 'maionese', 'karatê', 'submarino',
+  'cartório', 'flamingo', 'lasanha', 'pantufa', 'dinossauro', 'chinelo', 'sanfona', 'imposto', 'horóscopo', 'pamonha', 'bigode', 'trampolim',
 ]
 
 export const ORDERS = [
-  'Troque de mão, sem frescura', 'Fique num pé só, tipo flamingo', 'Dê uma voltinha, delícia', 'Desce até o chão. E volta, se der',
-  'Rebole sem derramar', 'Ande como quem precisa muito do banheiro', 'Encare alguém sem rir', 'Bandeja lá em cima!', 'Brinde de bunda com alguém', 'Cinco passos para trás. Cuidado com o sofá',
+  'Troque de mão, sem frescura', 'Fique num pé só, tipo flamingo', 'Dê uma volta completa, sem cair', 'Agacha e levanta. Se o joelho deixar',
+  'Marche igual soldado', 'Ande como quem precisa muito do banheiro', 'Encare alguém sem rir', 'Bandeja lá em cima!', 'Brinde de cotovelo com alguém', 'Cinco passos para trás. Cuidado com o sofá',
 ]
 
 export const FACES = [
   'pisou descalço no cocô do cachorro, no escuro', 'viu a fatura do cartão de dezembro', 'está segurando um pum no elevador lotado',
-  'mandou áudio falando mal da pessoa para a própria pessoa', 'mordeu a coxinha e o recheio era uva-passa', 'está tentando parecer sexy com o olho cheio de xampu',
-  'recebeu meia de presente e precisa fingir alegria', 'ouviu "cadê os namoradinhos?" da tia', 'soltou o celular e está vendo ele cair em câmera lenta',
+  'mandou áudio falando mal da pessoa para a própria pessoa', 'mordeu a coxinha e o recheio era uva-passa', 'está com o olho cheio de xampu e não acha a toalha',
+  'recebeu meia de presente e precisa fingir alegria', 'ouviu a tia perguntar do emprego na ceia', 'soltou o celular e está vendo ele cair em câmera lenta',
   'acabou de lembrar que deixou o ferro ligado', 'está espirrando faz 40 segundos e o espirro não vem', 'ganhou no bicho e não pode contar para ninguém',
 ]
 export const LINES = [
-  'O pepino pediu demissão.', 'Minha tia foi mordida por um pão.', 'Senhoras e senhores, a minha bunda dormiu primeiro.', 'O tamanduá não aceita Pix.',
-  'Eu não peidei. Foi o futuro.', 'Doutor, o supositório era sabor menta?', 'Enterraram o vovô com o controle da televisão.', 'O pombo sabe o que você fez.',
-  'Meu advogado é uma capivara, e ela é ótima.', 'Lambi a maçaneta e senti saudade.', 'Quem botou calcinha no peru?', 'O padre pediu para não repetir a sarrada.',
-  'Passei hidratante. Era maionese.', 'A cegonha me trouxe e pediu reembolso.', 'O gato assinou o contrato.', 'Eu vi o Papai Noel no motel.',
-  'Meu ovo esquerdo se chama Cláudio.', 'A geladeira me chamou de delícia.', 'Silêncio. O queijo está ouvindo.', 'Com licença, isso é um mamilo ou uma pizza?',
+  'O pepino pediu demissão.', 'Minha tia foi mordida por um pão.', 'Senhoras e senhores, o meu pé dormiu primeiro.', 'O tamanduá não aceita Pix.',
+  'Eu não peidei. Foi o futuro.', 'Doutor, eu comi o termômetro?', 'Enterraram o vovô com o controle da televisão.', 'O pombo sabe o que você fez.',
+  'Meu advogado é uma capivara, e ela é ótima.', 'Briguei com a maçaneta e ela ganhou.', 'Quem botou chinelo no peru?', 'O padre pediu para eu parar de aplaudir.',
+  'Passei hidratante. Era maionese.', 'A cegonha me trouxe e pediu reembolso.', 'O gato assinou o contrato.', 'Eu vi o Papai Noel no Serasa.',
+  'O meu joelho esquerdo se chama Cláudio.', 'A geladeira me chamou de caloteiro.', 'Silêncio. O queijo está ouvindo.', 'Com licença, isso é um sofá ou o seu tio?',
 ]
 
 /** Prêmio de quem vencer a noite, em reais. */

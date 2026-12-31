@@ -40,10 +40,10 @@ export function Taca() {
       } else { tx = tilt.x; ty = tilt.y }
       const cl = (v: number) => Math.max(-55, Math.min(55, v))
       // líquido como massa presa por mola: movimentos bruscos fazem onda
-      vx += ((cl(tx) - x) * 42 - vx * 4.2) * dt; vy += ((cl(ty) - y) * 42 - vy * 4.2) * dt; x += vx * dt; y += vy * dt
-      const off = Math.hypot(x, y), lim = 11 + (100 - level) * .22, over = off - lim
+      vx += ((cl(tx) - x) * 50 - vx * 3.8) * dt; vy += ((cl(ty) - y) * 50 - vy * 3.8) * dt; x += vx * dt; y += vy * dt
+      const off = Math.hypot(x, y), lim = 8.5 + (100 - level) * .17, over = off - lim
       if (live && over > 0 && level > 0) {
-        level = Math.max(0, level - (over * .75 + 2) * dt)
+        level = Math.max(0, level - (over * .9 + 2.5) * dt)
         const a = Math.atan2(y, x)
         for (let i = 0; i < 2; i++) { const b = a + (Math.random() - .5) * .8; drops.push({ x: C + Math.cos(b) * RAD, y: C + Math.sin(b) * RAD, vx: Math.cos(b) * (60 + over * 9), vy: Math.sin(b) * (60 + over * 9), l: .6 }) }
         if (t - snd > 170) { snd = t; sfx.splash(); buzz(25) }
