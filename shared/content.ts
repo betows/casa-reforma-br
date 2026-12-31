@@ -1,0 +1,119 @@
+export type Pid = 'roberto' | 'jesus' | 'mariane' | 'nathan' | 'isadora'
+export const PEOPLE: { id: Pid; name: string; color: string; fire: string }[] = [
+  { id: 'roberto', name: 'Roberto', color: '#ff5a36', fire: 'Crisântemo' },
+  { id: 'jesus', name: 'Jesus', color: '#ffc21a', fire: 'Chorão' },
+  { id: 'mariane', name: 'Mariane', color: '#3ddc97', fire: 'Palmeira' },
+  { id: 'nathan', name: 'Nathan', color: '#4cb8ff', fire: 'Saturno' },
+  { id: 'isadora', name: 'Isadora', color: '#ff7ac6', fire: 'Espiral' },
+]
+export const PIDS = PEOPLE.map(p => p.id)
+export const nameOf = (id?: string | null) => PEOPLE.find(p => p.id === id)?.name ?? '???'
+
+export type GameId = 'taca' | 'voz' | 'pavio' | 'regua' | 'meia' | 'retrato' | 'penetra' | 'tribunal'
+export const GAMES: Record<GameId, { name: string; tag: string; how: string[]; min: number; go: string }> = {
+  taca: { name: 'Taça Cheia', tag: 'Seu celular virou bandeja', min: 1, go: 'Encher minha taça',
+    how: ['Levanta essa bunda do sofá e deite o celular na palma da mão, tela para cima.', 'O jogo vai dar ordens. Todo mundo obedece ao mesmo tempo.', 'Inclinou, derramou. O que sobrar vira ponto. O que cair, você lambe.'] },
+  voz: { name: 'Voz Anônima', tag: 'Deu merda: as confissões vazaram', min: 4, go: 'Pode ler',
+    how: ['Uma confissão aparece sem assinatura.', 'Descubra de quem é.', 'Se for sua, faça a egípcia: cada trouxa enganado rende pontos para você.'] },
+  pavio: { name: 'Pavio Curto', tag: 'Fale antes que exploda', min: 4, go: 'Acender',
+    how: ['A bomba pula de celular em celular.', 'Está com você? Diga em voz alta algo do tema e jogue para alguém.', 'Ninguém sabe o tamanho do pavio. Repetiu ou travou? Vaia.'] },
+  regua: { name: 'Régua da Verdade', tag: 'Você conhece mesmo essa gente?', min: 3, go: 'Medir',
+    how: ['Cada pessoa já deu uma nota secreta para si no confessionário.', 'Arraste o ponteiro até a nota que você acha que ela deu.', 'Quanto mais perto, mais pontos.'] },
+  meia: { name: 'Meia-Noite às Cegas', tag: 'O relógio vai sumir', min: 2, go: 'Confio em mim',
+    how: ['A contagem começa e, de repente, some.', 'Continue contando na cabeça, se tiver sobrado alguma coisa aí dentro.', 'Toque na tela exatamente no zero. O relógio é um filho da mãe e vai mentir.'] },
+  retrato: { name: 'Retrato Falado', tag: 'Desenhe mal, mas desenhe com fé', min: 6, go: 'Pegar o lápis',
+    how: ['Você recebe em segredo uma pessoa do grupo numa situação ridícula.', 'Desenhe em 75 segundos. Escrever não vale.', 'O grupo escolhe a legenda certa. Desenho entendido rende pontos para os dois lados.'] },
+  penetra: { name: 'Penetra na Festa', tag: 'Tem gente aqui sem convite', min: 6, go: 'Ver minha palavra',
+    how: ['Todo mundo recebe a mesma palavra, menos uma pessoa. E ela não sabe.', 'Na sua vez, dê uma pista curta em voz alta. Vaga demais levanta suspeita, óbvia demais entrega a palavra.', 'Depois, votem em quem parece estar na festa errada.'] },
+  tribunal: { name: 'Tribunal do Réveillon', tag: 'Ninguém vira o ano impune', min: 5, go: 'Ordem no recinto',
+    how: ['O jogo lê uma acusação e o grupo aponta alguém.', 'A pessoa acusada se defende em voz alta e precisa enfiar três palavras absurdas no meio.', 'O júri decide. Absolvição vale muito ponto.'] },
+}
+export const FULL: GameId[] = ['taca', 'voz', 'pavio', 'regua', 'meia', 'retrato', 'penetra', 'tribunal']
+export const QUICK: GameId[] = ['taca', 'voz', 'pavio', 'penetra']
+
+export const QUESTIONS = [
+  'Qual foi a compra mais burra que você fez este ano?',
+  'Que mentira você contou este ano e está sustentando até hoje?',
+  'Qual foi a pior ideia que você teve sem nem ter bebido?',
+  'Que música você canta berrando e nega na delegacia?',
+  'O que você faz em casa que, se filmassem, você mudava de país?',
+  'Que talento completamente inútil você tem orgulho de ter?',
+  'Por qual motivo te expulsariam do BBB na primeira semana?',
+  'Que assunto você finge que entende só balançando a cabeça?',
+  'Qual é a sua desculpa oficial para dar o cano nos outros?',
+  'Qual foi o maior mico que você passou e achou que ninguém viu?',
+  'Qual seria o título da sua biografia não autorizada?',
+  'Qual foi a última coisa ridícula que te fez chorar?',
+  'Por qual motivo idiota você já ficou de mal com alguém?',
+  'Que promessa de ano novo você faz todo ano, na maior cara de pau?',
+  'Se a sua geladeira desse entrevista, qual podre ela contaria?',
+  'O que você faria com o celular desbloqueado de alguém daqui por cinco minutos?',
+  'Qual foi a mensagem que você mandou e quis jogar o celular no mar?',
+  'O que você já comeu escondido para não ter que dividir?',
+  'Qual é a coisa mais velha e nojenta que você se recusa a jogar fora?',
+  'Que opinião sua faria este grupo te expulsar agora?',
+]
+
+export const DIALS: [string, string, string][] = [
+  ['Quanto tempo você dura num apocalipse zumbi?', 'morro procurando o carregador', 'mando nos sobreviventes'],
+  ['Qual é o seu nível de drama com 37,2 de febre?', 'nem notei', 'já dividi a herança'],
+  ['Um segredo guardado com você está...', 'no grupo da família', 'enterrado comigo'],
+  ['Quão bem você dança depois da terceira taça?', 'chamam o SAMU', 'abrem a roda'],
+  ['Quando você diz "tô chegando", onde você está?', 'no banho', 'na porta, com gelo'],
+  ['Quanto você precisa ter razão numa discussão?', 'deixo pra lá', 'volto três dias depois com provas'],
+  ['Quão forte você é contra uma promoção?', 'comprei duas', 'sou uma rocha'],
+  ['Quão perto você está de largar tudo e vender coco na praia?', 'odeio areia', 'já escolhi o facão'],
+  ['Qual é o seu nível na cozinha?', 'queimei um miojo', 'me chama de chef, porra'],
+  ['Quanto você stalkeia alguém antes de conhecer?', 'vou às cegas', 'sei o CPF do cachorro'],
+  ['Quanto você quer ganhar este jogo?', 'vim pela comida', 'acabo amizade se precisar'],
+  ['Quão rápido você perdoa um +4 no Uno?', 'já esqueci', 'está no meu testamento'],
+  ['Qual é a sua dignidade média às 4 da manhã?', 'não encontrada', 'impecável'],
+  ['Quanto você aguenta um áudio de 6 minutos?', 'apago sem ouvir', 'ouço e respondo com um de 8'],
+]
+
+export const BOMBS = [
+  'Desculpas de merda para não lavar a louça', 'Motivos para fugir de uma festa sem dar tchau',
+  'Coisas que alguém deste grupo diria num áudio de 6 minutos', 'Promessas que morrem até 4 de janeiro',
+  'Coisas nojentas que moram no fundo de uma bolsa', 'Nomes horríveis para um cachorro', 'Frases que dão medo de ouvir no elevador',
+  'O que pular no lugar das sete ondas', 'Presentes de amigo secreto que acabam com a amizade', 'Músicas que todo mundo canta errado e com confiança',
+  'Coisas que ficam uma péssima ideia às 3 da manhã', 'Elogios que na verdade são ofensa',
+  'Nomes de drinks que te derrubam só de ler', 'O que nunca dizer num primeiro encontro', 'Coisas para gritar quando a uva-passa aparece no arroz',
+  'O que não dizer para a sogra na ceia', 'Mensagens para nunca mandar bebendo', 'Motivos para te barrarem na porta do céu',
+  'Merdas que {n} faria se ganhasse na Mega da Virada', 'Títulos de filme ruim sobre a vida de {n}', 'Profissões secretas de {n}',
+  'Motivos para {n} aparecer no Cidade Alerta', 'Superpoderes inúteis que combinam com {n}', 'O que {n} grita na montanha-russa',
+  'Coisas que {n} faria no primeiro dia na presidência',
+]
+
+export const SCENES = [
+  'pulando sete ondas de salto alto e caindo na segunda', 'perdendo uma briga para um peru de Natal', 'sendo estátua numa praça cheia de pombo',
+  'fugindo de um ganso armado', 'casando com uma air fryer', 'dando sarrada no Papai Noel', 'na capa de uma revista de pesca, sem peixe',
+  'surfando numa pizza de calabresa', 'dormindo em pé no show da virada', 'tentando fazer baliza com um disco voador', 'cantando ópera no chuveiro sem água',
+  'estourando o champanhe na própria cara', 'num desfile de carnaval de uma pessoa só', 'passeando com um dragão na coleira', 'fazendo ioga em cima de um camelo puto da vida',
+  'fugindo com a travessa inteira de coxinha', 'levando nocaute do despertador', 'virando super-herói de cueca e pantufa',
+  'descendo até o chão e não conseguindo voltar', 'chorando abraçando um botijão de gás',
+]
+
+export const PAIRS: [string, string][] = [
+  ['Champanhe', 'Cerveja'], ['Roda-gigante', 'Montanha-russa'], ['Amigo secreto', 'Festa surpresa'], ['Uva-passa', 'Azeitona'],
+  ['Fogos de artifício', 'Trovão'], ['Suruba', 'Churrasco'], ['Karaokê', 'Chuveiro'], ['Ressaca', 'Gripe'], ['Motel', 'Pousada'],
+  ['Casamento', 'Velório'], ['Pijama', 'Moletom'], ['Coxinha', 'Pastel'], ['Dentista', 'Depilação'], ['Novela', 'Barraco'],
+  ['Academia', 'Escada'], ['Panetone', 'Bolo'], ['Sogra', 'Síndico'], ['Ex', 'Boleto'], ['Áudio longo', 'Podcast'], ['Banheiro químico', 'Elevador'],
+]
+
+export const CHARGES = [
+  'dizer "tô chegando" ainda de toalha', 'visualizar, rir sozinho e deixar no vácuo', 'comer a última fatia e ajudar a procurar',
+  'escolher o restaurante e reclamar do restaurante', 'mandar "precisamos conversar" e ir dormir', 'cantar tudo errado com a confiança de quem compôs',
+  'roncar no filme inteiro e depois criticar o final', 'postar a única foto em que só essa pessoa saiu bem', 'inventar regra nova quando está perdendo',
+  'criar o grupo da viagem e não ir na viagem', 'soltar um pum e olhar feio para outra pessoa', 'sumir na hora de rachar a conta',
+  'gritar "última!" e pedir mais quatro', 'começar a dieta às 23h59 com um pastel na mão', 'mandar mensagem para ex e chamar de encerramento de ciclo',
+  'usar o banheiro da visita e não avisar que era melhor esperar',
+]
+export const WORDS = [
+  'capivara', 'boleto', 'suruba', 'coentro', 'ventilador', 'pochete', 'hemorroida', 'maionese', 'karatê', 'submarino',
+  'cartório', 'flamingo', 'lasanha', 'cueca', 'dinossauro', 'chinelo', 'sanfona', 'vasectomia', 'horóscopo', 'pamonha', 'bigode', 'trampolim',
+]
+
+export const ORDERS = [
+  'Troque de mão, sem frescura', 'Fique num pé só, tipo flamingo', 'Dê uma voltinha, delícia', 'Desce até o chão. E volta, se der',
+  'Rebole sem derramar', 'Ande como quem precisa muito do banheiro', 'Encare alguém sem rir', 'Bandeja lá em cima!', 'Brinde de bunda com alguém', 'Cinco passos para trás. Cuidado com o sofá',
+]

@@ -1,0 +1,106 @@
+import { randomBytes, randomInt } from 'node:crypto'
+import type { PoolClient } from 'pg'
+import { db } from './_db.js'
+import { GameError, act, newState, tick, view, type State } from '../shared/engine.js'
+import { PIDS, type Pid } from '../shared/content.js'
+
+const ALIVE = 20_000
+const LETTERS = 'ABCDEFGHJKLMNPRSTUVXZ'
+const json = (o: unknown, status = 200) => Response.json(o, { status, headers: { 'cache-control': 'no-store' } })
+
+async function active(c: { query: PoolClient['query'] }, code: string, now: number) {
+  const r = await c.query('select pid from seen where code=$1 and at>$2', [code, now - ALIVE])
+  return new Set<string>(r.rows.map((x: any) => x.pid))
+}
+const who = (s: State, token: unknown): Pid | null =>
+  typeof token === 'string' && token ? PIDS.find(p => s.players[p]?.token === token) ?? null : null
+
+/** Trava a sala, aplica a mudança e grava se algo mudou. */
+async function change(code: string, now: number, fn: (s: State, a: Set<string>, c: PoolClient) => unknown) {
+  const c = await db().connect()
+  try {
+    await c.query('begin')
+    const r = await c.query('select state, version from rooms where code=$1 for update', [code])
+    if (!r.rowCount) throw new GameError('Sala não encontrada.')
+    const s: State = r.rows[0].state, before = JSON.stringify(s)
+    const a = await active(c, code, now)
+    const late = tick(s, a, now)
+    await fn(s, a, c)
+    let v: number = r.rows[0].version
+    if (late || JSON.stringify(s) !== before) {
+      v++
+      await c.query('update rooms set state=$2, version=$3, next_at=$4 where code=$1', [code, JSON.stringify(s), v, s.ph.end])
+    }
+    await c.query('commit')
+    return { s, v }
+  } catch (e) { await c.query('rollback').catch(() => {}); throw e } finally { c.release() }
+}
+
+async function handle(b: any) {
+  const now = Date.now()
+  if (b.op === 'create') {
+    for (let i = 0; i < 8; i++) {
+      const code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join('')
+      const r = await db().query('insert into rooms(code,state) values($1,$2) on conflict do nothing', [code, JSON.stringify(newState(code, now))])
+      if (r.rowCount) return { code }
+    }
+    throw new GameError('Não consegui abrir uma sala. Tente de novo.')
+  }
+  const code = String(b.code ?? '').toUpperCase().slice(0, 4)
+  const out = (s: State, v: number, p: Pid | null) => ({ v, now: Date.now(), view: view(s, p) })
+
+  if (b.op === 'join') {
+    if (!PIDS.includes(b.pid)) throw new GameError('Pessoa inválida.')
+    const pid: Pid = b.pid, token = randomBytes(18).toString('base64url')
+    const { s, v } = await change(code, now, async (s, _a, c) => {
+      const old = s.players[pid]
+      if (old && !b.force) throw new GameError('taken')
+      s.players[pid] = { token, score: old?.score ?? 0, photoV: old?.photoV ?? 0 }
+      await c.query('insert into seen values($1,$2,$3) on conflict(code,pid) do update set at=$3', [code, pid, now])
+    })
+    return { token, ...out(s, v, pid) }
+  }
+  if (b.op === 'poll') {
+    let r = await db().query('select version, next_at, case when version is distinct from $2 or next_at<=$3::bigint then state end as state from rooms where code=$1', [code, b.v ?? null, now])
+    if (!r.rowCount) throw new GameError('Sala não encontrada.')
+    // presença: "me" só serve para manter a pessoa como ativa e exige o token quando o estado é lido
+    let { state: s, version: v, next_at } = r.rows[0] as { state: State | null; version: number; next_at: number | null }
+    if (PIDS.includes(b.pid) && b.token) {
+      await db().query(`update seen set at=$3::bigint where code=$1 and pid=$2 and at<$3::bigint-4000
+        and exists(select 1 from rooms where code=$1 and state->'players'->$2->>'token'=$4)`, [code, b.pid, now, b.token])
+    }
+    if (!s) return { v, now: Date.now() }
+    if (next_at !== null && next_at <= now) ({ s, v } = await change(code, now, () => {}))
+    const p = who(s, b.token)
+    return b.token && !p ? { ...out(s, v, null), kicked: true } : out(s, v, p)
+  }
+  if (b.op === 'photos') {
+    const r = await db().query("select p.pid, p.data from photos p join rooms r using(code) where code=$1 and (r.state->'players') is not null", [code])
+    return { photos: Object.fromEntries(r.rows.map((x: any) => [x.pid, x.data])) }
+  }
+  const { s, v } = await change(code, now, async (s, a, c) => {
+    const p = who(s, b.token)
+    if (!p) throw new GameError('Você saiu desta sala. Entre de novo.')
+    a.add(p)
+    if (b.op === 'photo') {
+      if (typeof b.data !== 'string' || b.data.length > 90_000 || !/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(b.data)) throw new GameError('Foto inválida.')
+      await c.query('insert into photos values($1,$2,$3) on conflict(code,pid) do update set data=$3', [code, p, b.data])
+      s.players[p]!.photoV = now
+    } else if (b.op === 'act') act(s, a, p, b.m ?? {}, now)
+    else throw new GameError('Operação desconhecida.')
+  })
+  return out(s, v, who(s, b.token))
+}
+
+export async function POST(req: Request) {
+  try {
+    const raw = await req.text()
+    if (raw.length > 400_000) return json({ error: 'Grande demais.' }, 413)
+    return json(await handle(JSON.parse(raw)))
+  } catch (e) {
+    if (e instanceof GameError) return json({ error: e.message }, 400)
+    if (e instanceof SyntaxError) return json({ error: 'Pedido inválido.' }, 400)
+    console.error(e)
+    return json({ error: 'O servidor tropeçou. Tentando de novo.' }, 500)
+  }
+}

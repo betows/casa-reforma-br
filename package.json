@@ -1,0 +1,27 @@
+{
+  "name": "meia-noite-e-cinco",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "tsx dev.ts",
+    "build": "tsc --noEmit && vite build",
+    "test": "tsx --test test/engine.test.ts"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^6.0.2",
+    "@fontsource/shrikhand": "^6.0.0",
+    "pg": "^8.23.1",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.18",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  }
+}
