@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { nameOf } from '../../shared/content'
+import { nameOf } from '../cast'
 import type { Stroke } from '../../shared/engine'
 import { now } from '../net'
 import { sfx } from '../sound'

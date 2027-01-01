@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { nameOf } from '../../shared/content'
+import { nameOf } from '../cast'
 import { Num, Roulette } from '../anim'
 import { camStream, loadFace, smile } from '../media'
 import { api, now } from '../net'

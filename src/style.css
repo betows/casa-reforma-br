@@ -255,4 +255,20 @@ blockquote.half{font-size:clamp(1.5rem,6.8vw,2.4rem)}blockquote.long{font-size:c
 .inks{width:100%}.inks button{flex:1 1 0;width:auto;max-width:42px;aspect-ratio:1;height:auto;min-width:0;padding:0}
 @media (max-height:680px){.how{font-size:1.12rem;padding:11px 14px;gap:5px;line-height:1.12}.label p{margin-top:8px;font-size:1.2rem}.pick{gap:4px 14px}.pick button{padding:4px}h1{font-size:clamp(1.8rem,8.6vw,2.6rem)}.lead{font-size:1.18rem}.dial output{font-size:4.4rem}.btn{min-height:54px;font-size:1.35rem}.scale{margin:58px 0 62px}.taca{width:min(100%,44dvh)}.order{min-height:4.6rem}}
 
-.casal{background:var(--ink);color:var(--gold);font-weight:700;font-size:1.2rem;line-height:1.15;padding:10px 14px;border-radius:6px;text-wrap:balance;rotate:-1deg}.t-noite .casal{background:var(--cream);color:var(--ink)}
+
+/* entrada com nome livre e salas de 3 a 8 pessoas */
+.signup{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}.namebox{width:100%;max-width:380px;height:66px;border:3px solid var(--cream);border-radius:6px;background:#0a1c2ecc;text-align:center;font:400 1.8rem var(--disp);color:var(--gold)}.namebox::placeholder{color:var(--cream);opacity:.5}
+.fires{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:400px}.fires button{display:flex;flex-direction:column;align-items:center;gap:3px;transition:scale .35s var(--spring),opacity .2s;opacity:.6}.fires .emblem{width:100%;border-radius:50%;border:3px solid #0000}.fires i{font-style:normal;font-size:1rem;color:var(--pc)}.fires .on{opacity:1;scale:1.07}.fires .on .emblem{border-color:var(--pc);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--pc)}.fires button:disabled{opacity:.25}.fires button:active{scale:.88}
+.who button{grid-column:span 2!important}
+.lobby{flex-wrap:wrap;justify-content:center;gap:10px 8px}.lobby>span{position:relative;width:78px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:scale .3s var(--spring)}.lobby b{max-width:86px;overflow-wrap:anywhere;line-height:1}.empty u{width:62px;height:62px;border-radius:50%;border:3px dashed #fff3d688;display:grid;place-items:center;text-decoration:none;font:400 1.6rem var(--disp);opacity:.6}.empty b{opacity:.6}
+.four{grid-template-columns:repeat(4,1fr)}.four button{min-height:46px}
+.n5 button,.n6 button,.n7 button{width:29%}:is(.n5,.n6,.n7).pick .face{width:68px!important;height:68px!important}.pick b{max-width:100%;overflow-wrap:anywhere;line-height:1}
+.targets{flex-wrap:wrap;row-gap:8px}.targets:has(:nth-child(5)) button{flex:0 0 23%;transform:none!important}.targets:has(:nth-child(5)) .face{width:58px!important;height:58px!important}.targets b{overflow-wrap:anywhere;line-height:1}
+.glasses:has(:nth-child(6)){flex-wrap:wrap}.glasses:has(:nth-child(6))>div{flex:0 0 21%}.glasses:has(:nth-child(6)) svg{width:70%}
+.queue{flex-wrap:wrap}.queue b{max-width:64px;overflow-wrap:anywhere;line-height:1}
+.sky:has(:nth-child(6)) .face{width:40px!important;height:40px!important}.lane>span{overflow:hidden;text-overflow:ellipsis;font-size:clamp(.72rem,3.1vw,1.1rem);overflow-wrap:anywhere;line-height:1}
+.tight .wall:is(.n6,.n7,.n8) .polaroid{width:min(calc(25% - 8px),16dvh);padding:4px}h1,h2{overflow-wrap:break-word;max-width:100%}
+
+/* toque duplo não pode dar zoom no meio do jogo */
+html,body{touch-action:manipulation}.pavio,.pavio *{touch-action:none}
+:is(.n5,.n6,.n7).pick b,.targets b,.wall:is(.n5,.n6,.n7,.n8) .polaroid b{font:700 1.12rem/1 'Barlow Condensed';overflow-wrap:normal}.queue b{max-width:none;font-size:1rem;overflow-wrap:normal}.queue li{min-width:56px}.lobby b{overflow-wrap:normal;max-width:none;font-size:1.05rem}

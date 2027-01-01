@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { nameOf } from '../shared/content'
+import { nameOf } from './cast'
 import { confetti, reduced } from './fx'
 import { buzz, sfx } from './sound'
 import { Face, colorOf, useGame } from './ui'

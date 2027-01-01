@@ -39,6 +39,15 @@ export function burst(x: number, y: number, pid: Pid, k = 1) {
       put(x, y, Math.atan2(vy, vx), Math.hypot(vx, vy), w, { g: 30, s: 1.8 })
     }
     for (let i = 0; i < n(60); i++) put(x, y, R() * TAU, v * .55 * Math.sqrt(R()), c, { g: 30 })
+  } else if (pid === 'cometa') { // cometa: leque para um lado só, com cauda longa
+    const d = R() * TAU
+    for (let i = 0; i < n(100); i++) put(x, y, d + (R() - .5) * 1.5, v * (.3 + R() * 1.2), i % 5 ? c : w, { max: 1 + R() * 1.1, g: 40, s: 2.4 })
+    for (let i = 0; i < n(30); i++) put(x, y, R() * TAU, v * .3, w, { max: .6 })
+  } else if (pid === 'cascata') { // cascata: cortina clara que despenca
+    for (let i = 0; i < n(110); i++) put(x + (R() - .5) * 120 * k, y, -Math.PI / 2 + (R() - .5) * 2.4, v * .35 * R(), i % 6 ? c : '#ffd166', { g: 190, drag: 1, max: 1.3 + R() * 1.1, s: 1.6, tw: i % 4 === 0 })
+  } else if (pid === 'estrela') { // estrela de cinco pontas
+    const o = R()
+    for (let i = 0; i < n(120); i++) { const a = i / n(120) * TAU, q = (a / TAU * 10) % 2, rr = q < 1 ? 1 - q * .55 : .45 + (q - 1) * .55; put(x, y, a + o, v * 1.15 * rr, i % 7 ? c : w, { g: 35, max: 1.5 }) }
   } else { // espiral que estala
     const N = n(100)
     for (let i = 0; i < N; i++) { const t = i / N; put(x, y, t * TAU * 2.5 + (i % 2) * Math.PI, v * (.2 + t), i % 6 ? c : w, { max: 1.1 + t * .9, tw: true, g: 45 }) }

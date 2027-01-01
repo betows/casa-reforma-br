@@ -1,9 +1,9 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { db } from './_db.js'
-import { GameError, act, newState, snapped, tick, view, type State } from '../shared/engine.js'
+import { GameError, act, nameIn, newState, snapped, tick, view, type State } from '../shared/engine.js'
 import { nextBot, runBots } from '../shared/bots.js'
-import { PIDS, type Pid } from '../shared/content.js'
+import { MAX_NAME, PIDS, type Pid } from '../shared/content.js'
 
 const ALIVE = 20_000
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVXZ'
@@ -55,19 +55,28 @@ async function handle(b: any) {
   const out = (s: State, v: number, p: Pid | null) => ({ v, now: Date.now(), view: view(s, p) })
 
   if (b.op === 'join') {
-    if (!PIDS.includes(b.pid)) throw new GameError('Pessoa inválida.')
-    const pid: Pid = b.pid, token = randomBytes(18).toString('base64url')
+    if (b.pid && !PIDS.includes(b.pid)) throw new GameError('Lugar inválido.')
+    const name = String(b.name ?? '').replace(/[^\p{L}\p{N}\p{M}\p{Emoji_Presentation} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME).trim()
+    let pid: Pid = b.pid; const token = randomBytes(18).toString('base64url')
     const { s, v } = await change(code, now, async (s, _a, c) => {
-      const old = s.players[pid]
-      if (old && !b.force && !s.bots?.includes(pid)) throw new GameError('taken')
-      s.players[pid] = { token, score: old?.score ?? 0, photoV: old?.photoV ?? 0 }
+      const free = (p: Pid) => !s.players[p] || !!s.bots?.includes(p)
+      if (b.force) { // voltando ao próprio lugar por outro celular
+        const old = s.players[pid]; if (!old) throw new GameError('Esse lugar está vazio. Entre com o seu nome.')
+        old.token = token
+      } else {
+        if (!name) throw new GameError('Escreva o seu nome para entrar.')
+        if (PIDS.some(p => !free(p) && nameIn(s, p).toLowerCase() === name.toLowerCase())) throw new GameError('Já tem alguém com esse nome. Use um apelido.')
+        // se o fogo escolhido acabou de ser pego, fica com o próximo livre
+        if (!pid || !free(pid)) { const p = PIDS.find(free); if (!p) throw new GameError('A sala encheu: cabem 8 pessoas. Dá para assistir.'); pid = p }
+        const old = s.players[pid]; s.players[pid] = { token, name, score: old?.score ?? 0, photoV: 0 }
+      }
       if (s.test) { // sala de teste: robôs ocupam as vagas livres
-        s.bots = PIDS.filter(p => p !== pid && (!s.players[p] || s.bots?.includes(p)))
-        for (const p of s.bots) s.players[p] ??= { token: randomBytes(18).toString('base64url'), score: 0, photoV: 0 }
+        s.bots = s.bots ? s.bots.filter(p => p !== pid) : PIDS.filter(p => p !== pid && !s.players[p]).slice(0, 4)
+        for (const [i, p] of s.bots.entries()) s.players[p] ??= { name: ['Robô Zé', 'Robô Bia', 'Robô Tião', 'Robô Lu'][i], token: randomBytes(18).toString('base64url'), score: 0, photoV: 0 }
       }
       await c.query('insert into seen values($1,$2,$3) on conflict(code,pid) do update set at=$3', [code, pid, now])
     })
-    return { token, ...out(s, v, pid) }
+    return { token, pid, ...out(s, v, pid) }
   }
   if (b.op === 'poll') {
     let r = await db().query('select version, next_at, case when version is distinct from $2 or next_at<=$3::bigint then state end as state from rooms where code=$1', [code, b.v ?? null, now])
@@ -99,7 +108,8 @@ async function handle(b: any) {
     } else if (b.op === 'act') act(s, a, p, b.m ?? {}, now)
     else throw new GameError('Operação desconhecida.')
   })
-  return out(s, v, who(s, b.token))
+  const p = who(s, b.token)
+  return p ? out(s, v, p) : { ...out(s, v, null), kicked: true } // saiu da sala por vontade própria
 }
 
 export async function POST(req: Request) {

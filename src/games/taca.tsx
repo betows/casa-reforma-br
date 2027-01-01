@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { nameOf } from '../../shared/content'
+import { nameOf } from '../cast'
 import { now } from '../net'
 import { buzz, sfx } from '../sound'
 import { Face, Ready, Screen, Waiting, useGame } from '../ui'

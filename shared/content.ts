@@ -1,13 +1,19 @@
-export type Pid = 'roberto' | 'jesus' | 'mariane' | 'nathan' | 'isadora'
-export const PEOPLE: { id: Pid; name: string; color: string; fire: string }[] = [
-  { id: 'roberto', name: 'Roberto', color: '#ff5a36', fire: 'Crisântemo' },
-  { id: 'jesus', name: 'Jesus', color: '#ffc21a', fire: 'Chorão' },
-  { id: 'mariane', name: 'Mariane', color: '#3ddc97', fire: 'Palmeira' },
-  { id: 'nathan', name: 'Nathan', color: '#4cb8ff', fire: 'Saturno' },
-  { id: 'isadora', name: 'Isadora', color: '#ff7ac6', fire: 'Espiral' },
+/** Lugares da sala. O id é só interno: o nome é o que a pessoa digita ao entrar.
+ *  Os cinco primeiros ids e os nomes em LEGACY mantêm abertas as salas criadas antes dos nomes livres. */
+export type Pid = 'roberto' | 'jesus' | 'mariane' | 'nathan' | 'isadora' | 'cometa' | 'cascata' | 'estrela'
+export const PEOPLE: { id: Pid; color: string; fire: string }[] = [
+  { id: 'roberto', color: '#ff5a36', fire: 'Crisântemo' },
+  { id: 'jesus', color: '#ffc21a', fire: 'Chorão' },
+  { id: 'mariane', color: '#3ddc97', fire: 'Palmeira' },
+  { id: 'nathan', color: '#4cb8ff', fire: 'Saturno' },
+  { id: 'isadora', color: '#ff7ac6', fire: 'Espiral' },
+  { id: 'cometa', color: '#b79bff', fire: 'Cometa' },
+  { id: 'cascata', color: '#f4f1e6', fire: 'Cascata' },
+  { id: 'estrela', color: '#c8f04a', fire: 'Estrela' },
 ]
 export const PIDS = PEOPLE.map(p => p.id)
-export const nameOf = (id?: string | null) => PEOPLE.find(p => p.id === id)?.name ?? '???'
+export const MAX_NAME = 12
+export const LEGACY: Partial<Record<Pid, string>> = { roberto: 'Roberto', jesus: 'Jesus', mariane: 'Mariane', nathan: 'Nathan', isadora: 'Isadora' }
 
 export type GameId = 'taca' | 'voz' | 'pavio' | 'regua' | 'meia' | 'retrato' | 'penetra' | 'tribunal' | 'sopro' | 'galinha' | 'careta' | 'seria'
 export const GAMES: Record<GameId, { name: string; tag: string; how: string[]; min: number; go: string }> = {
@@ -100,10 +106,10 @@ export const BOMBS = [
   'O que não dizer para a sogra na ceia', 'Mensagens para nunca mandar bebendo', 'Motivos para te barrarem na porta do céu',
   'Merdas que {n} faria se ganhasse na Mega da Virada', 'Títulos de filme ruim sobre a vida de {n}', 'Profissões secretas de {n}',
   'Motivos para {n} aparecer no Cidade Alerta', 'Superpoderes inúteis que combinam com {n}', 'O que {n} grita na montanha-russa',
-  'Coisas que {n} faria no primeiro dia na presidência', 'Coisas que Jesus fala ao vivo na Kick para três pessoas',
-  'Coisas que todo casal briga no mercado', 'Desculpas para não ir ao almoço de domingo', 'Coisas que somem dentro de casa', 'O que se fala quando o Wi-Fi cai',
+  'Coisas que {n} faria no primeiro dia na presidência', 'Coisas que {n} fala ao vivo para três pessoas assistindo',
+  'Coisas que dão briga no mercado', 'Desculpas para não ir ao almoço de domingo', 'Coisas que somem dentro de casa', 'O que se fala quando o Wi-Fi cai',
   'Frases que toda mãe repete', 'Coisas que o vizinho faz só para irritar', 'Motivos para brigar pelo controle remoto', 'Coisas que ninguém faz na segunda-feira',
-  'Vantagens de Nathan ser solteiro', 'O que Roberto e Isadora discutem no carro', 'O que Jesus e Mariane pedem no delivery e se arrependem',
+  'O que {n} pede no delivery e se arrepende',
 ]
 
 export const SCENES = [
@@ -122,7 +128,7 @@ export const PAIRS: [string, string][] = [
   ['Fogos de artifício', 'Trovão'], ['Feijoada', 'Churrasco'], ['Karaokê', 'Chuveiro'], ['Ressaca', 'Gripe'], ['Hotel', 'Hospital'],
   ['Casamento', 'Velório'], ['Pijama', 'Moletom'], ['Coxinha', 'Pastel'], ['Dentista', 'Depilação'], ['Novela', 'Barraco'],
   ['Academia', 'Escada'], ['Panetone', 'Bolo'], ['Sogra', 'Síndico'], ['Ex', 'Boleto'], ['Áudio longo', 'Podcast'], ['Banheiro químico', 'Elevador'],
-  ['Louça', 'Roupa suja'], ['Mercado', 'Farmácia'], ['Ar-condicionado', 'Ventilador'], ['Grupo da família', 'Grupo do condomínio'], ['Delivery', 'Marmita'], ['Aniversário de namoro', 'Dia dos Namorados'],
+  ['Louça', 'Roupa suja'], ['Mercado', 'Farmácia'], ['Ar-condicionado', 'Ventilador'], ['Grupo da família', 'Grupo do condomínio'], ['Delivery', 'Marmita'], ['Aniversário', 'Chá de panela'],
 ]
 
 export const CHARGES = [
@@ -133,7 +139,7 @@ export const CHARGES = [
   'gritar "última!" e pedir mais quatro', 'começar a dieta às 23h59 com um pastel na mão', 'mandar mensagem para ex e chamar de encerramento de ciclo',
   'usar o banheiro da visita e não avisar que era melhor esperar',
   'dizer "tanto faz" e recusar as sete opções de jantar', 'deixar um dedinho de suco na jarra para não ter que lavar', 'apertar soneca nove vezes com gente dormindo do lado',
-  'começar a série em casal e assistir ao próximo episódio escondido', 'guardar a panela suja dentro do forno', 'pôr o ar no 17 e pedir coberta',
+  'combinar de ver a série junto e assistir ao próximo episódio escondido', 'guardar a panela suja dentro do forno', 'pôr o ar no 17 e pedir coberta',
   'trocar o rolo de papel e deixar em cima do rolo vazio', 'dizer "não quero" e comer metade da batata dos outros',
 ]
 export const WORDS = [
@@ -159,18 +165,15 @@ export const LINES = [
   'Meu advogado é uma capivara, e ela é ótima.', 'Briguei com a maçaneta e ela ganhou.', 'Quem botou chinelo no peru?', 'O padre pediu para eu parar de aplaudir.',
   'Passei hidratante. Era maionese.', 'A cegonha me trouxe e pediu reembolso.', 'O gato assinou o contrato.', 'Eu vi o Papai Noel no Serasa.',
   'O meu joelho esquerdo se chama Cláudio.', 'A geladeira me chamou de caloteiro.', 'Silêncio. O queijo está ouvindo.', 'Com licença, isso é um sofá ou o seu tio?',
-  'Amor, a máquina de lavar foi embora.', 'O boleto me mandou bom dia.', 'Achei uma meia. Ela pediu asilo.', 'O pote era de sorvete. Era feijão. Eu chorei.', 'O síndico me bloqueou na vida real.',
+  'A máquina de lavar foi embora e levou as meias.', 'O boleto me mandou bom dia.', 'Achei uma meia. Ela pediu asilo.', 'O pote era de sorvete. Era feijão. Eu chorei.', 'O síndico me bloqueou na vida real.',
   'O micro-ondas apitou e eu pedi desculpa.',
 ]
 
-/** Prêmio de quem vencer a noite, em reais. */
-export const PRIZE = 100
+/** Prêmios que a sala pode escolher, em reais. */
+export const PRIZES = [0, 50, 100, 200]
 
 /** Desafios relâmpago da bomba. O sorteio repete os mais divertidos. */
 export const TASKS = ['fio', 'soco', 'fala', 'sacode', 'conta', 'ordem', 'fio', 'soco'] as const
 export type Task = typeof TASKS[number]
 export const EMOJI = ['🍅', '😂', '💩', '👏', '🔥']
 
-export const COUPLES: [Pid, Pid][] = [['roberto', 'isadora'], ['jesus', 'mariane']]
-/** O par da pessoa, ou null para quem está solteiro. */
-export const partnerOf = (p?: string | null): Pid | null => { const c = COUPLES.find(x => x.includes(p as Pid)); return c ? c[0] === p ? c[1] : c[0] : null }

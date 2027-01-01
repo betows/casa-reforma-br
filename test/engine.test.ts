@@ -24,10 +24,10 @@ const val = (s: State, p: Pid): any => {
 }
 const setup = (n: number) => {
   const s = newState('ABCD', 0), a = new Set<string>()
-  for (const p of PIDS.slice(0, n)) { s.players[p] = { token: 't' + p, score: 0, photoV: 0 }; a.add(p) }
+  for (const p of PIDS.slice(0, n)) { s.players[p] = { token: 't' + p, score: 0, photoV: 0, name: 'Nome ' + p }; a.add(p) }
   return { s, a }
 }
-for (const n of [3, 4, 5]) for (const mode of ['todos respondem', 'ninguém responde']) test(`noite completa: ${n} pessoas, ${mode}`, () => {
+for (const n of [3, 4, 5, 8]) for (const mode of ['todos respondem', 'ninguém responde']) test(`noite completa: ${n} pessoas, ${mode}`, () => {
   for (let run = 0; run < 40; run++) {
     const { s, a } = setup(n); let now = 1000; const seen = new Set<string>()
     act(s, a, 'roberto', { type: 'start', lineup: FULL }, now)
@@ -97,4 +97,13 @@ test('bomba: errar e jogar gasolina encurtam o pavio, sem repetir gasolina', () 
   const h = s.ph.d.holder as Pid, o = PIDS.find(p => p !== h)!, e = s.ph.end!, at = s.ph.at
   act(s, a, o, { type: 'gas', at }, 100); act(s, a, o, { type: 'gas', at }, 100); act(s, a, h, { type: 'gas', at }, 100); assert.equal(s.ph.end, e - 2500)
   act(s, a, h, { type: 'miss', at }, 100); act(s, a, o, { type: 'miss', at }, 100); assert.equal(s.ph.end, e - 4300)
+})
+
+test('nomes, prêmio e sala antiga', () => {
+  const { s, a } = setup(5), at = s.ph.at, P = (p: string) => view(s, null).players.find(x => x.id === p)!
+  assert.equal(P('jesus').name, 'Nome jesus'); assert.equal(view(s, null).prize, 0)
+  act(s, a, 'mariane', { type: 'leave', at }, 1); assert.equal(view(s, null).players.length, 4)
+  act(s, a, 'nathan', { type: 'prize', v: 200, at }, 1); act(s, a, 'nathan', { type: 'prize', v: 999, at }, 1); assert.equal(view(s, null).prize, 200)
+  const old = setup(5).s; for (const p of Object.values(old.players)) { delete p!.name } delete old.prize
+  const v = view(old, null); assert.deepEqual(v.players.map(p => p.name), ['Roberto', 'Jesus', 'Mariane', 'Nathan', 'Isadora']); assert.equal(v.prize, 100)
 })

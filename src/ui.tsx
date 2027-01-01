@@ -1,6 +1,7 @@
 import { createContext, type ComponentChildren } from 'preact'
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { EMOJI, PEOPLE, nameOf, type Pid } from '../shared/content'
+import { EMOJI, PEOPLE, type Pid } from '../shared/content'
+import { nameOf } from './cast'
 import type { View } from '../shared/engine'
 import { now, type Send } from './net'
 import { buzz, sfx } from './sound'
@@ -13,7 +14,7 @@ export const useGame = () => {
 }
 export const colorOf = (p: string) => PEOPLE.find(x => x.id === p)?.color ?? '#fff'
 
-const RAYS: Record<Pid, [number, number, number]> = { roberto: [16, 20, 44], jesus: [12, 12, 46], mariane: [7, 16, 45], nathan: [10, 26, 36], isadora: [9, 18, 45] }
+const RAYS: Record<Pid, [number, number, number]> = { roberto: [16, 20, 44], jesus: [12, 12, 46], mariane: [7, 16, 45], nathan: [10, 26, 36], isadora: [9, 18, 45], cometa: [13, 12, 46], cascata: [11, 8, 40], estrela: [10, 12, 46] }
 /** Emblema de fogos da pessoa, usado enquanto não há selfie. */
 export function Emblem({ p }: { p: Pid }) {
   const [n, a, b] = RAYS[p], c = colorOf(p)
@@ -21,10 +22,13 @@ export function Emblem({ p }: { p: Pid }) {
     <g stroke={c} stroke-width={p === 'mariane' ? 8 : 4.5} stroke-linecap="round" fill="none">
       {Array.from({ length: n }, (_, i) => {
         const t = i / n * Math.PI * 2 - Math.PI / 2, u = t + (p === 'isadora' ? .7 : 0), x = Math.cos, y = Math.sin
+        if (p === 'cometa') { const q = -2.35 + (i / (n - 1) - .5) * 1.5, L = 62 - Math.abs(i - 6) * 5; return <path d={`M${20 + x(q) * 10} ${20 + y(q) * 10}L${20 + x(q) * L} ${20 + y(q) * L}`} /> }
+        if (p === 'cascata') { const X = (i - 5) * 7.2, T = -24 + Math.abs(i - 5) * 2.4; return <path d={`M${X * .5} ${T}Q${X} ${T} ${X} ${34 - Math.abs(i - 5) * 3.6}`} /> }
+        if (p === 'estrela') return <path d={i % 2 ? `M${x(t) * 11} ${y(t) * 11}L${x(t) * 20} ${y(t) * 20}` : `M${x(t) * 12} ${y(t) * 12}L${x(t) * 41} ${y(t) * 41}`} />
         return <path d={p === 'jesus' ? `M${x(t) * a} ${y(t) * a}Q${x(t) * 36} ${y(t) * 36} ${x(t) * 38} ${y(t) * 34 + 14}` : `M${x(t) * a} ${y(t) * a}L${x(u) * b * .82} ${y(u) * b * .82}`} />
       })}
       {p === 'nathan' && <ellipse rx="44" ry="13" transform="rotate(-22)" stroke="#fff3d6" stroke-width="4" />}
-    </g><circle r={p === 'nathan' ? 15 : 7} fill={p === 'nathan' ? c : '#fff3d6'} /></svg>
+    </g><circle cx={p === 'cometa' ? 20 : 0} cy={p === 'cometa' ? 20 : p === 'cascata' ? -25 : 0} r={p === 'nathan' ? 15 : p === 'cometa' ? 11 : 7} fill={p === 'nathan' || p === 'cometa' ? c : '#fff3d6'} /></svg>
 }
 export function Face({ p, size = 56, off }: { p: string; size?: number; off?: boolean }) {
   const { photos } = useContext(Game) ?? { photos: {} as Record<string, string> }
@@ -83,7 +87,7 @@ export function useFit(on = true) {
     const again = (r: boolean) => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fit(r)) }
     const m = new MutationObserver(() => again(false)); m.observe(el, { childList: true, subtree: true })
     const rs = () => again(true); addEventListener('resize', rs); document.fonts?.ready.then(() => again(true))
-    return () => { m.disconnect(); removeEventListener('resize', rs); cancelAnimationFrame(raf) }
+    return () => { m.disconnect(); removeEventListener('resize', rs); cancelAnimationFrame(raf); set(1) }
   }, [on])
   return ref
 }

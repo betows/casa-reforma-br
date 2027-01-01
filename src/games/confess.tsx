@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
-import { nameOf, type Pid } from '../../shared/content'
+import { type Pid } from '../../shared/content'
+import { nameOf } from '../cast'
 import { Btn, Face, Screen, Waiting, colorOf, printSelfie, useGame } from '../ui'
 
 const HINTS = ['A verdade, sem cagaço. Ninguém sabe que é você. Ainda.', 'Sem assinar. O jogo vai ler isso em voz alta.', 'Quanto mais específico, maior a vergonha.']

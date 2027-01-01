@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { nameOf, type Pid } from '../../shared/content'
+import { type Pid } from '../../shared/content'
+import { nameOf } from '../cast'
 import { Num, Roulette } from '../anim'
 import { confetti } from '../fx'
 import { hasMic, hear } from '../media'

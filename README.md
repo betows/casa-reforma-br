@@ -1,6 +1,6 @@
 # Meia-Noite e Cinco
 
-Party game de fim de ano para jogar no celular: Roberto, Jesus, Mariane, Nathan e Isadora.
+Party game para jogar no navegador do celular, de 3 a 8 pessoas. Cada um entra com o próprio nome.
 
 Um abre a sala e manda o link. Cada pessoa passa pelo **confessionário** (selfie, três confissões, uma nota e uma profecia) e os jogos usam esse material contra o grupo.
 
@@ -23,7 +23,7 @@ Som e vídeo são processados no próprio celular. Só a selfie e as fotos da Im
 
 No fim, todo mundo segura o pavio junto para o ano virar, e as profecias são abertas.
 
-Depois vêm a cerimônia do prêmio (valor em `PRIZE`, no `shared/content.ts`) e a retrospectiva em stories, que ficam salvas no link da sala.
+Depois vêm a cerimônia do prêmio (escolhido na sala; opções em `PRIZES`, no `shared/content.ts`) e a retrospectiva em stories, que ficam salvas no link da sala.
 
 Para testar sozinho, abra `/?teste=1`: robôs ocupam as outras vagas (`shared/bots.ts`).
 

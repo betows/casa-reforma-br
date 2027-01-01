@@ -4,7 +4,9 @@ import '@fontsource/shrikhand/latin-400.css'
 import '@fontsource/barlow-condensed/latin-500.css'
 import '@fontsource/barlow-condensed/latin-700.css'
 import './style.css'
-import { FULL, GAMES, PEOPLE, PRIZE, QUICK, nameOf, type GameId, type Pid } from '../shared/content'
+import { FULL, GAMES, MAX_NAME, PEOPLE, PRIZES, QUICK, type GameId, type Pid } from '../shared/content'
+import type { View } from '../shared/engine'
+import { nameOf, setCast } from './cast'
 import { burst, initFx, setBoom, show, sparks } from './fx'
 import { api, now, session, useRoom } from './net'
 import { buzz, muted, setMuted, sfx, unlock } from './sound'
@@ -36,35 +38,47 @@ const Clock = () => { useNow(1000); const t = untilNewYear(); return t ? <p clas
 
 function Home({ enter, note }: { enter: (code: string) => void; note: string }) {
   const [code, setCode] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(note)
-  useEffect(() => { show(ALL, 5, 500); const t = setInterval(() => { if (!document.hidden) show([ALL[Math.floor(Math.random() * 5)]], 1) }, 1900); return () => clearInterval(t) }, [])
+  useEffect(() => { show(ALL, 5, 500); const t = setInterval(() => { if (!document.hidden) show([ALL[Math.floor(Math.random() * ALL.length)]], 1) }, 1900); return () => clearInterval(t) }, [])
   useEffect(() => { if (new URLSearchParams(location.search).has('teste')) create(true) }, [])
   const create = async (test = false) => { setBusy(true); try { enter((await api({ op: 'create', test })).code) } catch (e: any) { setErr(e.message); setBusy(false) } }
-  return <Screen theme="noite" cls="home"><Clock /><Logo /><p class="lead">Doze jogos, cinco amizades em risco e nenhum adulto responsável. Quem vencer leva R$ {PRIZE}.</p>
+  return <Screen theme="noite" cls="home"><Clock /><Logo /><p class="lead">Doze jogos no celular, de 3 a 8 pessoas, muitas amizades em risco e nenhum adulto responsável.</p>
     <div class="enter"><Btn onClick={() => create()} disabled={busy}>{busy ? 'Abrindo...' : 'Abrir uma sala'}</Btn>
       <form onSubmit={e => { e.preventDefault(); if (code.length === 4) enter(code) }}><input value={code} maxLength={4} placeholder="CÓDIGO" aria-label="Código da sala" autocapitalize="characters" autocomplete="off" onInput={e => setCode((e.target as any).value.toUpperCase().replace(/[^A-Z]/g, ''))} /><Btn type="submit" kind="paper" disabled={code.length < 4}>Entrar</Btn></form>
       <button class="link" onClick={() => create(true)} disabled={busy}>Treinar com robôs</button>
       {err && <p role="alert">{err}</p>}</div></Screen>
 }
-function Who({ code, taken, join, watch }: { code: string; taken: string[]; join: (p: Pid, force?: boolean) => void; watch: () => void }) {
-  const [ask, setAsk] = useState<Pid | null>(null)
-  return <Screen theme="noite"><p class="round">Sala {code}</p><h1>Quem é você nessa zona?</h1>
-    <div class="who">{PEOPLE.map(p => <button style={{ '--pc': p.color } as any} class={taken.includes(p.id) ? 'taken' : ''} onClick={e => { burst(e.clientX, e.clientY, p.id, .8); taken.includes(p.id) ? setAsk(p.id) : join(p.id) }}><Emblem p={p.id} /><b>{p.name}</b><i>{taken.includes(p.id) ? 'já entrou' : p.fire}</i></button>)}</div>
-    {ask ? <div class="ask"><p>{nameOf(ask)} já entrou em outro celular. É você trocando de aparelho?</p><Btn onClick={() => join(ask, true)}>Sou eu mesmo, entrar</Btn><button class="link" onClick={() => setAsk(null)}>Escolher outra pessoa</button></div>
-      : <button class="link" onClick={watch}>Só assistir (bom para a TV)</button>}</Screen>
+function Who({ code, here, join, watch }: { code: string; here: View['players']; join: (o: { pid?: Pid; name?: string; force?: boolean }) => Promise<void>; watch: () => void }) {
+  const real = here.filter(p => !p.bot), free = PEOPLE.filter(p => !real.some(x => x.id === p.id))
+  const [name, setName] = useState(() => localStorage.getItem('nome') ?? ''), [fire, setFire] = useState<Pid | null>(null), [back, setBack] = useState(false), [busy, setBusy] = useState(false)
+  const mine = free.find(p => p.id === fire)?.id ?? free[0]?.id, full = !free.length
+  const enter = async (o: Parameters<typeof join>[0]) => { setBusy(true); await join(o); setBusy(false) }
+  return <Screen theme="noite" scroll><p class="round">Sala {code}</p><h1>Quem é você nessa zona?</h1>
+    {back ? <><p class="lead">Toque no seu nome para voltar ao seu lugar neste celular.</p><div class="who">{real.map(p => <button disabled={busy} onClick={() => enter({ pid: p.id, force: true })}><Emblem p={p.id} /><b>{p.name}</b></button>)}</div><button class="link" onClick={() => setBack(false)}>Entrar como pessoa nova</button></>
+      : full ? <p class="lead">A sala encheu: cabem 8 pessoas.</p>
+        : <form class="signup" onSubmit={e => { e.preventDefault(); const n = name.trim(); if (!n) return; localStorage.setItem('nome', n); enter({ pid: mine, name: n }) }}>
+          <input class="namebox" value={name} maxLength={MAX_NAME} placeholder="Seu nome" aria-label="Seu nome" autocomplete="off" autocapitalize="words" enterkeyhint="done" onInput={e => setName((e.target as HTMLInputElement).value)} />
+          <p class="hint">Escolha o seu fogo de artifício</p>
+          <div class="fires" role="radiogroup" aria-label="Fogo de artifício">{PEOPLE.map(p => { const t = real.find(x => x.id === p.id); return <button type="button" role="radio" aria-checked={mine === p.id} aria-label={p.fire} style={{ '--pc': p.color } as any} disabled={!!t} class={mine === p.id ? 'on' : ''} onClick={e => { setFire(p.id); sfx.tap(); burst(e.clientX, e.clientY, p.id, .8) }}><Emblem p={p.id} /><i>{t ? t.name : p.fire}</i></button> })}</div>
+          <Btn type="submit" disabled={!name.trim() || busy}>{busy ? 'Entrando...' : 'Entrar na festa'}</Btn></form>}
+    {!!real.length && !back && <button class="link" onClick={() => setBack(true)}>Já estava na sala? Voltar ao meu lugar</button>}
+    <button class="link" onClick={watch}>Só assistir (bom para a TV)</button></Screen>
 }
 function Lobby() {
   const { view, send, me } = useGame(), [pick, setPick] = useState<GameId[]>(FULL), [ok, setOk] = useState('')
-  const url = `${location.origin}/?sala=${view.code}`, n = view.players.length, isIn = (p: string) => view.players.some(x => x.id === p)
-  const seen = useRef(n); useEffect(() => { if (n > seen.current) { sfx.ok(); show([view.players.at(-1)!.id], 2) } seen.current = n }, [n])
+  const url = `${location.origin}/?sala=${view.code}`, n = view.players.length
+  const before = useRef(view.players.map(p => p.id)); useEffect(() => { const fresh = view.players.filter(p => !before.current.includes(p.id)); if (fresh.length) { sfx.ok(); show(fresh.map(p => p.id), 2) } before.current = view.players.map(p => p.id) }, [n])
   const share = async () => {
     try { if (navigator.share) await navigator.share({ title: 'Meia-Noite e Cinco', text: `A festa é na sala ${view.code}. Entra aí:`, url }); else { await navigator.clipboard.writeText(url); setOk('Link copiado') } } catch { /* fechou a janela */ }
   }
+  const mins = (base: number, each: number) => `uns ${Math.round((base + each * Math.max(3, n)) / 5) * 5} min`
   return <Screen theme="noite" scroll><Clock /><p class="round">Sua sala</p><div class="code">{view.code}</div><Btn kind="paper" onClick={share}>{ok || 'Mandar o link no grupo'}</Btn>
-    <div class="row lobby">{PEOPLE.map(p => <div><Face p={p.id} size={58} off={!isIn(p.id)} /><b>{view.players.find(x => x.id === p.id)?.bot ? 'robô' : p.name}</b></div>)}</div>
-    {view.test && <p class="hint">Sala de teste: você joga e os robôs fingem ser o resto do grupo.</p>}
-    {me ? <><div class="seg" role="group" aria-label="Duração"><button class={pick.length === FULL.length ? 'on' : ''} onClick={() => setPick(FULL)}>Noite completa<i>uns 70 min</i></button><button class={pick.join() === QUICK.join() ? 'on' : ''} onClick={() => setPick(QUICK)}>Rapidinha<i>uns 30 min</i></button></div>
+    <div class="row lobby">{view.players.map(p => <span key={p.id}><Face p={p.id} size={62} /><b>{p.name}</b></span>)}{Array.from({ length: Math.max(0, 3 - n) }, () => <span class="empty"><u>?</u><b>vazio</b></span>)}</div>
+    {view.test && <p class="hint">Sala de teste: você joga e os robôs completam o grupo.</p>}
+    {me ? <><div class="seg" role="group" aria-label="Duração"><button class={pick.length === FULL.length ? 'on' : ''} onClick={() => setPick(FULL)}>Noite completa<i>{mins(30, 8)}</i></button><button class={pick.join() === QUICK.join() ? 'on' : ''} onClick={() => setPick(QUICK)}>Rapidinha<i>{mins(10, 4)}</i></button></div>
+      <div class="seg four" role="group" aria-label="Prêmio">{PRIZES.map(v => <button class={view.prize === v ? 'on' : ''} aria-pressed={view.prize === v} onClick={() => send({ type: 'prize', v, at: view.at })}>{v ? `R$ ${v}` : 'Só honra'}</button>)}</div>
       <ul class="menu">{FULL.map(g => <li><button aria-pressed={pick.includes(g)} class={`t-${THEME[g]} ` + (pick.includes(g) ? '' : 'out')} onClick={() => setPick(FULL.filter(x => x === g ? !pick.includes(g) : pick.includes(x)))}><b>{GAMES[g].name}</b><span>{GAMES[g].tag}</span></button></li>)}</ul>
-      <div class="sticky"><Btn disabled={n < 3 || !pick.length} onClick={() => send({ type: 'start', lineup: pick })}>{n < 3 ? `Faltam ${3 - n} para começar` : n < 5 ? `Começar com ${n}` : 'Começar a noite'}</Btn></div></> : <p class="lead">Telão ligado. A festa começa nos celulares.</p>}</Screen>
+      <button class="link" onClick={() => send({ type: 'leave', at: view.at })}>Sair e trocar meu nome</button>
+      <div class="sticky"><Btn disabled={n < 3 || !pick.length} onClick={() => send({ type: 'start', lineup: pick })}>{n < 3 ? `Falta${n === 2 ? '' : 'm'} ${3 - n} para começar` : `Começar com ${n} pessoas`}</Btn></div></> : <p class="lead">Telão ligado. A festa começa nos celulares.</p>}</Screen>
 }
 function Intro() {
   const { view, d, me, submit } = useGame(), g = GAMES[d.game as GameId]
@@ -118,9 +132,10 @@ function Bar() {
 }
 function Room({ code, leave }: { code: string; leave: (note: string) => void }) {
   const [sess, setSess] = useState(() => session.get(code)), [tv, setTv] = useState(false), [note, setNote] = useState('')
-  const r = useRoom(code, sess, why => { session.del(code); if (why === 'missing') leave('Essa sala não existe. Confira o código.'); else { setSess(null); setNote('Outro celular entrou no seu lugar.') } })
+  const r = useRoom(code, sess, why => { session.del(code); if (why === 'missing') leave('Essa sala não existe. Confira o código.'); else setSess(null) })
   const { view } = r
-  const join = async (pid: Pid, force = false) => { unlock(); try { const x = await api({ op: 'join', code, pid, force }); const s = { pid, token: x.token }; session.set(code, s); setNote(''); setSess(s) } catch (e: any) { setNote(e.message === 'taken' ? `${nameOf(pid)} acabou de entrar.` : e.message) } }
+  if (view) setCast(view.players)
+  const join = async (o: { pid?: Pid; name?: string; force?: boolean }) => { unlock(); try { const x = await api({ op: 'join', code, ...o }); const n = { pid: x.pid, token: x.token }; session.set(code, n); setNote(''); setSess(n) } catch (e: any) { setNote(e.message); setTimeout(() => setNote(''), 4000) } }
   useEffect(() => { let l: any; const f = async () => { try { if (!document.hidden) l = await (navigator as any).wakeLock?.request('screen') } catch { /* sem suporte */ } }; f(); document.addEventListener('visibilitychange', f); return () => { document.removeEventListener('visibilitychange', f); l?.release?.() } }, [sess?.token])
   const game = view?.game; useEffect(() => { if (game !== 'sopro' && game !== 'galinha') closeMic(); if (game !== 'careta' && game !== 'seria') closeCam() }, [game])
   const cam = view?.cam; useEffect(() => { if (cam) prefetchFace() }, [cam])
@@ -129,7 +144,7 @@ function Room({ code, leave }: { code: string; leave: (note: string) => void }) 
   const phase = view?.at; useEffect(() => { scrollTo(0, 0) }, [phase])
   if (!view) return <Screen theme="noite"><div class="mid"><p class="lead">{r.offline ? 'Sem conexão. Tentando de novo...' : 'Abrindo a sala...'}</p></div></Screen>
   const toast = r.err || note || (r.offline ? 'Sem conexão. Tentando voltar...' : '')
-  if (!sess && !tv && view.k !== 'awards') return <>{toast && <div class="toast" role="alert">{toast}</div>}<Who code={code} taken={view.players.filter(p => !p.bot).map(p => p.id)} join={join} watch={() => { unlock(); setTv(true) }} /></>
+  if (!sess && !tv && view.k !== 'awards') return <>{toast && <div class="toast" role="alert">{toast}</div>}<Who code={code} here={view.players} join={join} watch={() => { unlock(); setTv(true) }} /></>
   const S = SCREENS[view.k] ?? Lobby
   return <Game.Provider value={{ view, photos: r.photos, send: r.send, photo: r.photo, snap: r.snap }}><Bar /><Flying />{toast && <div class="toast" role="alert">{toast}</div>}<div class={'stage' + (prev.current[2] === view.at ? ' iris' : '') + (theme === 'noite' ? ' night' : '')} style={{ '--from': INKS[prev.current[0]] } as any} key={'t' + theme}><S key={view.k === 'hold' || view.k === 'count' ? 'fim' : view.at} /></div></Game.Provider>
 }
@@ -148,13 +163,15 @@ function App() {
   const enter = (c: string) => { unlock(); history.replaceState(null, '', '/?sala=' + c); setNote(''); setCode(c) }
   return <><Midnight />{code ? <Room key={code} code={code} leave={n => { history.replaceState(null, '', '/'); setNote(n); setCode('') }} /> : <Home enter={enter} note={note} />}</>
 }
+// o Safari ignora user-scalable=no; isto impede o zoom de pinça e de toque duplo
+for (const e of ['gesturestart', 'dblclick']) document.addEventListener(e, x => x.preventDefault(), { passive: false })
 initFx(); setBoom(() => sfx.boom())
 addEventListener('pointerdown', e => {
   unlock()
   // tocar no céu solta o fogo de quem está jogando
   if ((e.target as Element).closest?.('.t-noite') && !(e.target as Element).closest('button,input,label,a,.hot')) {
     const c = new URLSearchParams(location.search).get('sala'), me = c && session.get(c)?.pid
-    burst(e.clientX, e.clientY, me || ALL[Math.floor(Math.random() * 5)], .7); sfx.boom()
+    burst(e.clientX, e.clientY, me || ALL[Math.floor(Math.random() * ALL.length)], .7); sfx.boom()
   }
 })
 render(<App />, document.getElementById('app')!)

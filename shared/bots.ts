@@ -1,6 +1,6 @@
 // Robôs da sala de teste: preenchem as vagas para uma pessoa jogar sozinha.
-import { nameOf, type Pid } from './content.js'
-import { act, snapped, type State, type Stroke } from './engine.js'
+import { type Pid } from './content.js'
+import { act, nameIn, snapped, type State, type Stroke } from './engine.js'
 
 const LIES = ['Comprei uma esteira e virou varal', 'Disse que estava no trânsito e estava na piscina', 'Entrei em reunião de pijama', 'Discuti com a air fryer e perdi',
   'Fingi que entendi o Pix parcelado', 'Comi o presente do amigo secreto', 'Chorei com comercial de margarina', 'Dei bom dia para um manequim', 'Escondi a coxinha dentro da pia']
@@ -46,7 +46,7 @@ export function runBots(s: State, a: Set<string>, now: number) {
     if (k === 'careta.snap') { snapped(s, a, p, at, now); continue }
     if (k === 'hold') { act(s, a, p, { type: 'hold', on: true, at }, now); continue }
     if (k === 'galinha.play' && p !== r.who) { act(s, a, p, { type: 'goat', at }, now); continue }
-    const v = k === 'confess' ? { answers: [0, 1, 2].map(i => LIES[(q + i * 4) % LIES.length]), dial: q % 101, wish: `${nameOf(s.target[p])} ${WISHES[q % WISHES.length]}` }
+    const v = k === 'confess' ? { answers: [0, 1, 2].map(i => LIES[(q + i * 4) % LIES.length]), dial: q % 101, wish: `${nameIn(s, s.target[p])} ${WISHES[q % WISHES.length]}` }
       : k === 'taca.play' ? 15 + q % 75 : k === 'sopro.play' ? 12 + q % 40 : k === 'galinha.play' ? 30 + q % 150 : k === 'seria.play' ? Math.max(0, Math.min(d.until, now) - d.start)
       : k === 'meia.play' ? Math.round(now - d.start - r.target * 1000) : k === 'retrato.draw' ? doodle(q) : k === 'retrato.guess' ? q % 4 : k === 'regua.guess' ? q % 101
       : k === 'voz.guess' && r.kind === 'qual' ? q % 3
